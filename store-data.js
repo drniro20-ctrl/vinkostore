@@ -35,6 +35,25 @@
       image: "ensemble-400.jpg?v=4"
     },
     {
+      id: "vinko-mxc1a2e0",
+      cat: "hoodies",
+      title_ar: "هودي أوفرسايز VINKO Full-Zip — أسود (Noir)",
+      title_fr: "Hoodie Oversize Full-Zip — Noir",
+      desc_ar: "هودي قطن ثقيل مريح بفصالة Oversize عصرية، سنسلة معدنية مزدوجة من الفوق والتحت، وجياب أمامية.",
+      desc_fr: "Sweat à capuche molleton épais coupe oversize, double zip métallique intégral, cordons plats et poche kangourou.",
+      price: 230,
+      oldPrice: 300,
+      badge: "NEW DROP",
+      inStock: true,
+      sizes: ["S", "M", "L", "XL", "XXL"],
+      colors: ["Noir"],
+      image: "hoodie-noir-front.jpg?v=1",
+      images: [
+        "hoodie-noir-front.jpg?v=1",
+        "hoodie-noir-back.jpg?v=1"
+      ]
+    },
+    {
       id: "vinko-hoodie-zip-marron",
       cat: "hoodies",
       title_ar: "هودي أوفرسايز VINKO Full-Zip — بني داكن (Chocolat)",

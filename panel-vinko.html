@@ -270,7 +270,7 @@
           <div style="margin-bottom:12px;">
             <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.8rem; background:rgba(255,255,255,0.05); padding:6px 12px; border-radius:6px; border:1px solid var(--border-steel);">
               <input type="checkbox" id="top-auto-backdrop" style="width:16px; height:16px;">
-              <span>🖤 إزالة الخلفية البيضاء تلقائياً عند رفع صورة جديدة (خلّيها طافية إلى كانت البياسة بيضا أو رمادية فاتحة أو مصورة واجدة)</span>
+              <span>✨ إزالة الخلفية بالذكاء الاصطناعي (AI Studio) ووضع خلفية VINKO الكحلة (فعّلها عند رفع صورة بخلفية بيضاء أو عادية)</span>
             </label>
           </div>
           <div id="admin-products-list"></div>
@@ -336,7 +336,7 @@
               <div style="margin:6px 0 10px;">
                 <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.83rem; background:rgba(255,255,255,0.06); padding:6px 12px; border-radius:6px; border:1px solid var(--border-steel);">
                   <input type="checkbox" id="p-auto-backdrop" style="width:16px; height:16px;">
-                  <span>🖤 إزالة الخلفية البيضاء تلقائياً ووضع خلفية VINKO الكحلة (اختياري)</span>
+                  <span>✨ إزالة الخلفية بالذكاء الاصطناعي (AI Studio) ووضع خلفية VINKO الكحلة</span>
                 </label>
               </div>
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
@@ -517,6 +517,27 @@
           if (!existing) {
             current.push(defProd);
             changed++;
+          } else if (defProd.id === "vinko-mxc1a2e0") {
+            const curN = Array.isArray(existing.images) ? existing.images : [];
+            const needsNoirUpgrade =
+              curN.length < 2 ||
+              String(existing.image || "").indexOf("data:image/") === 0 ||
+              curN.some(function (u) { return String(u || "").indexOf("data:image/") === 0; });
+            if (needsNoirUpgrade) {
+              existing.image = "hoodie-noir-front.jpg?v=1";
+              existing.images = ["hoodie-noir-front.jpg?v=1", "hoodie-noir-back.jpg?v=1"];
+              if (existing.title_ar === "هودي أوفرسايز VINKO Full-Zip") {
+                existing.title_ar = "هودي أوفرسايز VINKO Full-Zip — أسود (Noir)";
+              }
+              if (existing.title_fr === "VINKO Full-Zip" || existing.title_fr === "هودي أوفرسايز VINKO Full-Zip") {
+                existing.title_fr = "Hoodie Oversize Full-Zip — Noir";
+              }
+              if (!existing.desc_ar) {
+                existing.desc_ar = defProd.desc_ar;
+                existing.desc_fr = defProd.desc_fr;
+              }
+              changed++;
+            }
           } else if (defProd.id === "vinko-hoodie-zip-marron") {
             const curH = Array.isArray(existing.images) ? existing.images : [];
             const hasHaloData =
@@ -985,8 +1006,41 @@
               }
             }
 
-            // For dark garments, erode 1px bright fringe & defringe 3px boundary
+            // For dark garments, also clear enclosed white holes (e.g. armpit/sleeve gaps) outside the top V-neck collar
             if (isDarkGarment) {
+              const visited = new Uint8Array(total);
+              const holeQ = new Int32Array(total);
+              for (let sy = (h * 0.42) | 0; sy < h - 2; sy++) {
+                for (let sx = 2; sx < w - 2; sx++) {
+                  const si = sy * w + sx;
+                  if (ext[si] || visited[si] || lums[si] < 215) continue;
+                  let hh = 0, ht = 0;
+                  visited[si] = 1;
+                  holeQ[ht++] = si;
+                  let touchesNeckZone = false;
+                  while (hh < ht) {
+                    const cur = holeQ[hh++];
+                    const cx = cur % w, cy = (cur / w) | 0;
+                    if (cy < h * 0.42 && cx > w * 0.34 && cx < w * 0.66) touchesNeckZone = true;
+                    for (let d = 0; d < 4; d++) {
+                      const nx = cx + dx[d], ny = cy + dy[d];
+                      if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                      const nv = ny * w + nx;
+                      if (ext[nv] || visited[nv]) continue;
+                      const vp = nv * 4;
+                      const ch = Math.max(fd[vp], fd[vp + 1], fd[vp + 2]) - Math.min(fd[vp], fd[vp + 1], fd[vp + 2]);
+                      if (lums[nv] >= 185 && ch < 22) {
+                        visited[nv] = 1;
+                        holeQ[ht++] = nv;
+                      }
+                    }
+                  }
+                  if (!touchesNeckZone && ht > 8 && ht < total * 0.08) {
+                    for (let k = 0; k < ht; k++) ext[holeQ[k]] = 1;
+                  }
+                }
+              }
+
               const erode = new Uint8Array(total);
               for (let y = 1; y < h - 1; y++) {
                 for (let x = 1; x < w - 1; x++) {
@@ -1036,7 +1090,85 @@
         return canvas.toDataURL("image/jpeg", 0.86);
       }
 
-      function readFileAsStudioUrl(file) {
+      let aiRemoveBgFn = null;
+      async function loadAiRemoveBg() {
+        if (aiRemoveBgFn) return aiRemoveBgFn;
+        try {
+          const mod = await import("https://esm.sh/@imgly/background-removal@1.5.5");
+          aiRemoveBgFn = mod.removeBackground || mod.default;
+          if (typeof aiRemoveBgFn === "function") return aiRemoveBgFn;
+        } catch (e1) {}
+        try {
+          const mod2 = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm");
+          aiRemoveBgFn = mod2.removeBackground || mod2.default;
+          if (typeof aiRemoveBgFn === "function") return aiRemoveBgFn;
+        } catch (e2) {}
+        return null;
+      }
+
+      function compositeCutoutOnStudioBackdrop(cutoutImg) {
+        const maxW = 680;
+        const scale = cutoutImg.width > maxW ? maxW / cutoutImg.width : 1;
+        const w = Math.round(cutoutImg.width * scale);
+        const h = Math.round(cutoutImg.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        if (backdropImg.complete && backdropImg.naturalWidth > 0) {
+          ctx.drawImage(backdropImg, 0, 0, w, h);
+        } else {
+          ctx.fillStyle = "#141418";
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Realistic 3D studio drop & contact shadow
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+        ctx.shadowBlur = Math.round(w * 0.042);
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.round(h * 0.014);
+        ctx.drawImage(cutoutImg, 0, 0, w, h);
+        ctx.restore();
+
+        // Crisp second pass so foreground has zero blur bleed
+        ctx.drawImage(cutoutImg, 0, 0, w, h);
+        return canvas.toDataURL("image/jpeg", 0.88);
+      }
+
+      async function readFileAsStudioUrl(file) {
+        const useBackdrop = document.getElementById("p-auto-backdrop").checked;
+        if (useBackdrop) {
+          showToast("⏳ جاري إزالة الخلفية بالذكاء الاصطناعي (AI)...");
+          try {
+            const rmBg = await loadAiRemoveBg();
+            if (typeof rmBg === "function") {
+              const pngBlob = await rmBg(file);
+              const objUrl = URL.createObjectURL(pngBlob);
+              const aiUrl = await new Promise(function (resolve) {
+                const cImg = new Image();
+                cImg.onload = function () {
+                  const res = compositeCutoutOnStudioBackdrop(cImg);
+                  URL.revokeObjectURL(objUrl);
+                  resolve(res);
+                };
+                cImg.onerror = function () {
+                  URL.revokeObjectURL(objUrl);
+                  resolve("");
+                };
+                cImg.src = objUrl;
+              });
+              if (aiUrl) {
+                showToast("✨ تمت إزالة الخلفية بالذكاء الاصطناعي بنجاح!");
+                return aiUrl;
+              }
+            }
+          } catch (aiErr) {
+            // Fallback to local enclosed-hole-aware processor below
+          }
+        }
+
         return new Promise(function (resolve) {
           const reader = new FileReader();
           reader.onload = function (ev) {
