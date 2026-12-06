@@ -184,7 +184,12 @@
 
       <div id="modal-order-view" class="cod-modal-grid">
         <div class="cod-product-side">
-          <img id="modal-prod-img" src="" alt="">
+          <div class="modal-img-stage" id="modal-img-stage">
+            <img id="modal-prod-img" src="" alt="">
+            <span class="zoom-hint-pill" id="modal-zoom-hint">🔍 إضغط على أي مكان للزوم</span>
+            <button type="button" class="fullscreen-zoom-btn" id="open-fullscreen-zoom">⛶ شاشة كاملة HD</button>
+          </div>
+          <div id="modal-gallery-thumbs" style="display:none; gap:8px; margin:4px 0 10px; flex-wrap:wrap;"></div>
           <div>
             <div class="product-cat" id="modal-prod-cat"></div>
             <h2 style="margin:0 0 6px; font-size:1.18rem; font-weight:900;" id="modal-prod-title"></h2>
@@ -345,6 +350,32 @@
           اطلب السلة كاملة عبر WhatsApp
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       FULLSCREEN HD SPOT-ZOOM VIEWER
+       ========================================================================= -->
+  <div class="vinko-lightbox" id="vinko-zoom-lightbox" role="dialog" aria-modal="true">
+    <div class="vinko-lb-topbar">
+      <button type="button" class="vinko-lb-btn primary" id="lb-close-btn">✕ إغلاق</button>
+      <div id="lb-title" style="font-size:0.86rem; font-weight:800; color:#e4e4e7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45vw;"></div>
+      <div class="vinko-lb-controls">
+        <button type="button" class="vinko-lb-btn" id="lb-zoom-out">−</button>
+        <span id="lb-zoom-level" style="font-size:0.78rem; font-weight:900; min-width:36px; text-align:center; color:#fff;">1x</span>
+        <button type="button" class="vinko-lb-btn" id="lb-zoom-in">+</button>
+      </div>
+    </div>
+
+    <div class="vinko-lb-stage" id="vinko-lb-stage">
+      <img id="vinko-lb-img" src="" alt="">
+    </div>
+
+    <div class="vinko-lb-bottom">
+      <div id="lb-thumbs-row" style="display:none; gap:8px; flex-wrap:wrap; justify-content:center;"></div>
+      <div id="lb-tip" style="font-size:0.76rem; color:var(--steel-400); font-weight:700; text-align:center;">
+        🔍 إضغط على أي بلاصة فالصورة باش تزومي عليها — وحرّك بصبعك باش تشوف التفاصيل
+      </div>
     </div>
   </div>
 
