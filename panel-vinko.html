@@ -267,6 +267,12 @@
             </div>
             <button type="button" id="sync-new-drops-btn" class="btn btn-outline-blade" style="padding:7px 12px; font-size:0.78rem;">🔄 مزامنة الموديلات المرفوعة</button>
           </div>
+          <div style="margin-bottom:12px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.8rem; background:rgba(255,255,255,0.05); padding:6px 12px; border-radius:6px; border:1px solid var(--border-steel);">
+              <input type="checkbox" id="top-auto-backdrop" style="width:16px; height:16px;">
+              <span>🖤 إزالة الخلفية البيضاء تلقائياً عند رفع صورة جديدة (خلّيها طافية إلى كانت البياسة بيضا أو رمادية فاتحة أو مصورة واجدة)</span>
+            </label>
+          </div>
           <div id="admin-products-list"></div>
         </div>
 
@@ -329,8 +335,8 @@
               <label>📸 تصاور المنتج (تقدر تزيد تصويرة، تبدلها، أو تمسح أي وحدة بغيتي)</label>
               <div style="margin:6px 0 10px;">
                 <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.83rem; background:rgba(255,255,255,0.06); padding:6px 12px; border-radius:6px; border:1px solid var(--border-steel);">
-                  <input type="checkbox" id="p-auto-backdrop" checked style="width:16px; height:16px;">
-                  <span>🖤 إزالة الخلفية البيضاء تلقائياً ووضع خلفية VINKO الرمادية الكحلة</span>
+                  <input type="checkbox" id="p-auto-backdrop" style="width:16px; height:16px;">
+                  <span>🖤 إزالة الخلفية البيضاء تلقائياً ووضع خلفية VINKO الكحلة (اختياري)</span>
                 </label>
               </div>
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
@@ -511,11 +517,18 @@
           if (!existing) {
             current.push(defProd);
             changed++;
-          } else if (defProd.id === "vinko-jogger-gris" && Array.isArray(existing.images)) {
-            const idxV1 = existing.images.indexOf("jogger-gris-back.jpg?v=1");
-            const idxAssetV1 = existing.images.indexOf("jogger-gris-back.jpg?v=1");
-            if (idxV1 !== -1) { existing.images[idxV1] = "jogger-gris-back.jpg?v=2"; changed++; }
-            if (idxAssetV1 !== -1) { existing.images[idxAssetV1] = "jogger-gris-back.jpg?v=2"; changed++; }
+          } else if (defProd.id === "vinko-jogger-gris") {
+            const curList = Array.isArray(existing.images) ? existing.images : [];
+            const hasCorruptData =
+              String(existing.image || "").indexOf("data:image/") === 0 ||
+              curList.some(function (u) { return String(u || "").indexOf("data:image/") === 0; }) ||
+              curList.indexOf("jogger-gris-back.jpg?v=1") !== -1 ||
+              curList.indexOf("jogger-gris-back.jpg?v=1") !== -1;
+            if (hasCorruptData) {
+              existing.image = "jogger-gris-front.jpg?v=1";
+              existing.images = ["jogger-gris-front.jpg?v=1", "jogger-gris-back.jpg?v=2"];
+              changed++;
+            }
           }
         });
         if (changed > 0) {
@@ -857,9 +870,16 @@
         p.images = clean.length > 1 ? clean.slice() : [];
       }
 
+      const topAutoChk = document.getElementById("top-auto-backdrop");
+      const botAutoChk = document.getElementById("p-auto-backdrop");
+      if (topAutoChk && botAutoChk) {
+        topAutoChk.addEventListener("change", function () { botAutoChk.checked = topAutoChk.checked; });
+        botAutoChk.addEventListener("change", function () { topAutoChk.checked = botAutoChk.checked; });
+      }
+
       function convertImageToStudioUrl(img) {
         const useBackdrop = document.getElementById("p-auto-backdrop").checked && backdropImg.complete && backdropImg.naturalWidth > 0;
-        const maxW = 620;
+        const maxW = 680;
         const scale = img.width > maxW ? maxW / img.width : 1;
         const w = Math.round(img.width * scale);
         const h = Math.round(img.height * scale);
@@ -889,28 +909,56 @@
           for (let i = 0; i < total; i++) {
             lums[i] = (fd[i * 4] + fd[i * 4 + 1] + fd[i * 4 + 2]) / 3;
           }
-          if (lums[0] > 225 && lums[w - 1] > 225) {
+          const c0 = 0, c1 = (w - 1) * 4, c2 = (h - 1) * w * 4, c3 = (total - 1) * 4;
+          const cR = (fd[c0] + fd[c1] + fd[c2] + fd[c3]) >> 2;
+          const cG = (fd[c0 + 1] + fd[c1 + 1] + fd[c2 + 1] + fd[c3 + 1]) >> 2;
+          const cB = (fd[c0 + 2] + fd[c1 + 2] + fd[c2 + 2] + fd[c3 + 2]) >> 2;
+          const cL = (cR + cG + cB) / 3;
+
+          if (cL > 235) {
             const ext = new Uint8Array(total);
             const q = new Int32Array(total);
             let head = 0, tail = 0;
-            [0, w - 1, (h - 1) * w, total - 1].forEach(function (s) { ext[s] = 1; q[tail++] = s; });
+            for (let x = 0; x < w; x++) {
+              if (lums[x] > 236) { ext[x] = 1; q[tail++] = x; }
+              const bot = (h - 1) * w + x;
+              if (lums[bot] > 236) { ext[bot] = 1; q[tail++] = bot; }
+            }
+            for (let y = 1; y < h - 1; y++) {
+              const lft = y * w, rgt = y * w + w - 1;
+              if (lums[lft] > 236) { ext[lft] = 1; q[tail++] = lft; }
+              if (lums[rgt] > 236) { ext[rgt] = 1; q[tail++] = rgt; }
+            }
+            const dx = [-1, 1, 0, 0];
+            const dy = [0, 0, -1, 1];
             while (head < tail) {
-              const idx = q[head++];
-              const x = idx % w, y = (idx / w) | 0;
-              if (x > 0 && !ext[idx - 1] && lums[idx - 1] > 195) { ext[idx - 1] = 1; q[tail++] = idx - 1; }
-              if (x + 1 < w && !ext[idx + 1] && lums[idx + 1] > 195) { ext[idx + 1] = 1; q[tail++] = idx + 1; }
-              if (y > 0 && !ext[idx - w] && lums[idx - w] > 195) { ext[idx - w] = 1; q[tail++] = idx - w; }
-              if (y + 1 < h && !ext[idx + w] && lums[idx + w] > 195) { ext[idx + w] = 1; q[tail++] = idx + w; }
+              const u = q[head++];
+              const ux = u % w, uy = (u / w) | 0;
+              const uL = lums[u];
+              for (let d = 0; d < 4; d++) {
+                const nx = ux + dx[d], ny = uy + dy[d];
+                if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                const v = ny * w + nx;
+                if (ext[v]) continue;
+                const vL = lums[v];
+                const step = Math.abs(vL - uL);
+                const vp = v * 4;
+                const distBg = Math.abs(fd[vp] - cR) + Math.abs(fd[vp + 1] - cG) + Math.abs(fd[vp + 2] - cB);
+                if (vL >= 234 && distBg < 58 && step <= 5) {
+                  ext[v] = 1;
+                  q[tail++] = v;
+                }
+              }
             }
             for (let i = 0; i < total; i++) {
               const p = i * 4;
               if (!ext[i]) {
                 bd[p] = fd[p]; bd[p + 1] = fd[p + 1]; bd[p + 2] = fd[p + 2];
-              } else if (lums[i] < 246) {
-                const sf = 0.6 + 0.4 * ((lums[i] - 195) / 51);
-                bd[p] = Math.max(0, bd[p] * sf);
-                bd[p + 1] = Math.max(0, bd[p + 1] * sf);
-                bd[p + 2] = Math.max(0, bd[p + 2] * sf);
+              } else if (lums[i] < 252) {
+                const sf = Math.max(0.72, Math.min(1, 0.72 + 0.28 * ((lums[i] - 234) / 18)));
+                bd[p] = (bd[p] * sf) | 0;
+                bd[p + 1] = (bd[p + 1] * sf) | 0;
+                bd[p + 2] = (bd[p + 2] * sf) | 0;
               }
             }
             ctx.putImageData(bgData, 0, 0);
@@ -918,7 +966,7 @@
             ctx.drawImage(img, 0, 0, w, h);
           }
         }
-        return canvas.toDataURL("image/jpeg", 0.84);
+        return canvas.toDataURL("image/jpeg", 0.86);
       }
 
       function readFileAsStudioUrl(file) {
