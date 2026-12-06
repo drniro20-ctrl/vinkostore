@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>VINKO HQ — لوحة التحكم السرية</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .vault-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .vault-box {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.9);
+    }
+    .admin-nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: 14px;
+    }
+    .admin-tab {
+      background: var(--bg-surface);
+      color: var(--steel-400);
+      border: 1px solid var(--border-hairline);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .admin-tab.active {
+      background: var(--blade-white);
+      border-color: var(--blade-white);
+      color: #070709;
+    }
+    .admin-panel { display: none; }
+    .admin-panel.active { display: block; }
+    .admin-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .form-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .prod-manage-card {
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .prod-manage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .size-toggles-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px dashed var(--border-hairline);
+    }
+    .size-toggle-chip {
+      padding: 5px 12px;
+      border-radius: 5px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid var(--border-hairline);
+    }
+    .size-toggle-chip.on {
+      background: #ffffff;
+      color: #070709;
+      border-color: #ffffff;
+    }
+    .size-toggle-chip.off {
+      background: rgba(255,255,255,0.03);
+      color: var(--steel-600);
+      text-decoration: line-through;
+      border-color: rgba(255,255,255,0.08);
+    }
+    .copy-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border-steel);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 6px;
+    }
+    .copy-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-family: monospace;
+      font-size: 0.86rem;
+      outline: none;
+      direction: ltr;
+    }
+    .toast-msg {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #070709;
+      font-weight: 900;
+      padding: 11px 24px;
+      border-radius: 999px;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 12px 34px rgba(0,0,0,0.85);
+    }
+    @media (max-width: 720px) {
+      .form-2col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       PASSWORD LOCK GATE (SERVER-VERIFIED)
+       ========================================================= -->
+  <div class="vault-screen" id="vault-gate">
+    <form class="vault-box" id="vault-form">
+      <img src="logo-transparent.png" alt="VINKO STORE" style="max-width:190px; margin:0 auto 16px;">
+      <div style="font-size:0.8rem; color:var(--steel-400); margin-bottom:18px;">🔒 لوحة تحكم خاصة ومحمية بكلمة مرور</div>
+      <div class="form-field" style="text-align:start;">
+        <label>أدخل كلمة المرور السرية :</label>
+        <input type="password" id="vault-pass-input" class="form-input" dir="ltr" required placeholder="••••••••••">
+      </div>
+      <div id="vault-error" style="display:none; color:var(--danger); font-size:0.84rem; font-weight:800; margin-bottom:10px;">كلمة المرور غير صحيحة!</div>
+      <button type="submit" class="btn btn-blade btn-block" id="vault-submit-btn">دخول إلى لوحة التحكم</button>
+    </form>
+  </div>
+
+  <!-- =========================================================
+       AUTHENTICATED CLOUD DASHBOARD
+       ========================================================= -->
+  <div id="dashboard-app" style="display:none;">
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="index.html" target="_blank" class="brand-wrap">
+          <img src="logo-transparent.png" alt="VINKO STORE" class="brand-logo-header">
+        </a>
+
+        <div class="header-actions">
+          <a href="index.html" target="_blank" class="pill-btn">🛍️ فتح المتجر</a>
+          <button type="button" id="logout-btn" class="lang-toggle">خروج 🔒</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container" style="padding-bottom:70px;">
+      <div class="admin-nav" id="admin-tabs">
+        <button type="button" class="admin-tab active" data-tab="tab-products">👕 السلعة ولي طاي (مباشر)</button>
+        <button type="button" class="admin-tab" data-tab="tab-orders">📦 الطلبات (<span id="adm-orders-count">0</span>)</button>
+        <button type="button" class="admin-tab" data-tab="tab-insta">📢 روابط إعلانات Instagram</button>
+        <button type="button" class="admin-tab" data-tab="tab-settings">⚙️ إعدادات WhatsApp & المتجر</button>
+      </div>
+
+      <!-- TAB 1: LIVE PRODUCTS & 1-TAP SIZE TOGGLES -->
+      <section class="admin-panel active" id="tab-products">
+        <div class="admin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0; font-size:1.18rem;">👕 التحكم السريع فلي طاي والسلعة (<span id="adm-prod-count">0</span>)</h2>
+              <p style="margin:4px 0 0; font-size:0.82rem; color:var(--steel-400);">كليكي على أي طاي (مثلاً <strong>L</strong> أو <strong>XL</strong>) باش تشعلها أو تطفيها مباشرة فالسيت عند كاع الكليان!</p>
+            </div>
+          </div>
+          <div id="admin-products-list"></div>
+        </div>
+
+        <div class="admin-card" id="prod-form-card">
+          <h2 style="margin:0 0 16px; font-size:1.18rem;" id="prod-form-heading">+ إضافة بياسة جديدة مباشرة للسيت</h2>
+          <form id="admin-prod-form">
+            <input type="hidden" id="edit-prod-id" value="">
+
+            <div class="form-2col">
+              <div class="form-field">
+                <label>اسم الموديل بالعربية / الدارجة *</label>
+                <input type="text" id="p-title-ar" class="form-input" required placeholder="مثلا: هودي أوفرسايز VINKO رمادي">
+              </div>
+              <div class="form-field">
+                <label>الاسم بالفرنسية (اختياري)</label>
+                <input type="text" id="p-title-fr" class="form-input" placeholder="Ex: Hoodie Oversize VINKO Gris">
+              </div>
+
+              <div class="form-field">
+                <label>ثمن البيع (DH) *</label>
+                <input type="number" id="p-price" class="form-input" required min="1" placeholder="250">
+              </div>
+              <div class="form-field">
+                <label>الثمن القديم قبل التخفيض (اختياري)</label>
+                <input type="number" id="p-oldprice" class="form-input" min="0" placeholder="350">
+              </div>
+
+              <div class="form-field">
+                <label>التصنيف *</label>
+                <select id="p-cat" class="form-input">
+                  <option value="hoodies">هوديز (Hoodies)</option>
+                  <option value="ensembles">أونسومبل (Ensembles)</option>
+                  <option value="tshirts">تيشورتات (T-Shirts)</option>
+                  <option value="pants">سراول (Cargo / Jeans)</option>
+                  <option value="jackets">جاكيطات (Jackets)</option>
+                  <option value="accessoires">أكسيسوارات</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>بادج صغير (اختياري)</label>
+                <input type="text" id="p-badge" class="form-input" placeholder="NEW DROP / BEST SELLER">
+              </div>
+
+              <div class="form-field">
+                <label>المقاسات المتوفرة (مفرقة بفاصلة ,)</label>
+                <input type="text" id="p-sizes" class="form-input" dir="ltr" value="S, M, L, XL, XXL">
+              </div>
+              <div class="form-field">
+                <label>الألوان المتوفرة (مفرقة بفاصلة ,)</label>
+                <input type="text" id="p-colors" class="form-input" value="Noir">
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label>وصف الموديل</label>
+              <input type="text" id="p-desc-ar" class="form-input" placeholder="ثوب قطن ثقيل فاخر، فصالة أوفرسايز...">
+            </div>
+
+            <div class="form-field">
+              <label>📸 صورة المنتج من التليفون أو البيسي</label>
+              <div style="margin:6px 0 8px;">
+                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.83rem; background:rgba(255,255,255,0.06); padding:6px 12px; border-radius:6px; border:1px solid var(--border-steel);">
+                  <input type="checkbox" id="p-auto-backdrop" checked style="width:16px; height:16px;">
+                  <span>🖤 إزالة الخلفية البيضاء تلقائياً ووضع خلفية VINKO الرمادية الكحلة</span>
+                </label>
+              </div>
+              <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                <input type="file" id="p-image-file" accept="image/*" class="form-input" style="max-width:320px;">
+                <img id="p-image-preview" src="favicon.svg" alt="Preview" style="width:64px; height:74px; object-fit:cover; border-radius:6px; border:1px solid var(--border-bright);">
+              </div>
+              <input type="hidden" id="p-image-data" value="">
+            </div>
+
+            <div style="margin:12px 0;">
+              <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:800;">
+                <input type="checkbox" id="p-instock" checked style="width:18px; height:18px;">
+                <span>متوفر حالياً فالستوك</span>
+              </label>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-blade" id="save-prod-btn">💾 حفظ ونشر مباشرة فالسيت</button>
+              <button type="button" class="btn btn-outline-blade" id="cancel-edit-btn" style="display:none;">إلغاء التعديل</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 2: CLOUD ORDERS -->
+      <section class="admin-panel" id="tab-orders">
+        <div class="admin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <h2 style="margin:0; font-size:1.18rem;">📦 الطلبات الواردة من السيت</h2>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="refresh-orders-btn" class="btn btn-outline-blade" style="padding:7px 13px; font-size:0.8rem;">🔄 تحديث</button>
+              <button type="button" id="export-orders-csv" class="btn btn-blade" style="padding:7px 13px; font-size:0.8rem;">📥 تحميل Excel</button>
+            </div>
+          </div>
+          <div id="admin-orders-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: INSTAGRAM ADS LINKS -->
+      <section class="admin-panel" id="tab-insta">
+        <div class="admin-card">
+          <h2 style="margin:0 0 8px; font-size:1.18rem;">📢 روابط إعلانات Instagram والبايو</h2>
+          <p style="color:var(--steel-400); margin:0 0 16px; font-size:0.88rem;">
+            انسخ الرابط وحطو فـ <strong>Instagram Ads</strong> أو فـ <strong>Bio</strong> باش الزبون يختار ما بين <strong>الموقع</strong> أو <strong>WhatsApp</strong>:
+          </p>
+
+          <div>
+            <label style="font-weight:800;">1️⃣ رابط البايو / إعلان عام للمتجر :</label>
+            <div class="copy-box">
+              <input type="text" id="bio-link-output" value="https://vinkostore.my/insta" readonly>
+              <button type="button" class="btn btn-blade" style="padding:7px 14px; font-size:0.8rem;" data-copy-target="bio-link-output">نسخ 📋</button>
+            </div>
+          </div>
+
+          <div style="margin-top:20px;">
+            <label style="font-weight:800;">2️⃣ رابط إعلان خاص ببياسة محددة :</label>
+            <div style="margin:8px 0;">
+              <select id="ad-prod-selector" class="form-input"></select>
+            </div>
+            <div class="copy-box">
+              <input type="text" id="prod-ad-link-output" readonly>
+              <button type="button" class="btn btn-blade" style="padding:7px 14px; font-size:0.8rem;" data-copy-target="prod-ad-link-output">نسخ 📋</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section class="admin-panel" id="tab-settings">
+        <div class="admin-card">
+          <h2 style="margin:0 0 16px; font-size:1.18rem;">⚙️ إعدادات المتجر المباشرة</h2>
+          <form id="admin-settings-form">
+            <div class="form-2col">
+              <div class="form-field">
+                <label>📞 رقم WhatsApp *</label>
+                <input type="text" id="cfg-wa" class="form-input" dir="ltr" required>
+              </div>
+              <div class="form-field">
+                <label>📸 اسم حساب Instagram</label>
+                <input type="text" id="cfg-ig-handle" class="form-input" dir="ltr">
+              </div>
+              <div class="form-field">
+                <label>🔗 رابط صفحة Instagram الكامل</label>
+                <input type="url" id="cfg-ig-url" class="form-input" dir="ltr">
+              </div>
+              <div class="form-field">
+                <label>🎵 رابط TikTok (اختياري)</label>
+                <input type="url" id="cfg-tt-url" class="form-input" dir="ltr">
+              </div>
+              <div class="form-field">
+                <label>🚚 ثمن التوصيل (DH)</label>
+                <input type="number" id="cfg-ship-fee" class="form-input" min="0">
+              </div>
+              <div class="form-field">
+                <label>🎁 التوصيل مجاني ابتداءً من كم قطعة؟</label>
+                <input type="number" id="cfg-free-qty" class="form-input" min="1">
+              </div>
+              <div class="form-field">
+                <label>🎯 Meta / Instagram Pixel ID</label>
+                <input type="text" id="cfg-pixel" class="form-input" dir="ltr">
+              </div>
+              <div class="form-field">
+                <label>📊 Google Sheets Webhook (اختياري)</label>
+                <input type="url" id="cfg-webhook" class="form-input" dir="ltr">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-blade" style="margin-top:10px;">💾 حفظ الإعدادات مباشرة</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-msg" id="adm-toast">تم التحديث مباشرة فالسيت ✓</div>
+
+  <script src="custom-data.js"></script>
+  <script src="store-data.js"></script>
+  <script>
+    (function () {
+      const Store = window.VinkoStore;
+      const SESSION_KEY = "vinko_hq_pass_v1";
+      const STANDARD_SIZES = ["S", "M", "L", "XL", "XXL"];
+      let adminKey = sessionStorage.getItem(SESSION_KEY) || "";
+      let cloudOrders = [];
+
+      function showToast(msg) {
+        const el = document.getElementById("adm-toast");
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(window._admToastTimer);
+        window._admToastTimer = setTimeout(function () {
+          el.style.display = "none";
+        }, 2400);
+      }
+
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      async function apiPost(payload) {
+        const res = await fetch("/api/store", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-vinko-key": adminKey
+          },
+          body: JSON.stringify(payload)
+        });
+        return { status: res.status, data: await res.json().catch(function () { return {}; }) };
+      }
+
+      async function pushCatalogToCloud(toastText) {
+        const out = await apiPost({
+          action: "save_catalog",
+          config: Store.getConfig(),
+          products: Store.getProducts()
+        });
+        if (out.status === 200 && out.data.ok) {
+          showToast(toastText || "تم التحديث فالسيت مباشرة ✓");
+        } else {
+          alert("تعذر الحفظ في السحابة، تأكد من الاتصال أو كلمة المرور.");
+        }
+      }
+
+      async function unlockDashboard() {
+        await Store.syncFromCloud();
+        document.getElementById("vault-gate").style.display = "none";
+        document.getElementById("dashboard-app").style.display = "block";
+        loadSettingsForm();
+        renderAdminProducts();
+        loadCloudOrders();
+      }
+
+      // Login Handler
+      document.getElementById("vault-form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const pass = document.getElementById("vault-pass-input").value.trim();
+        const btn = document.getElementById("vault-submit-btn");
+        const err = document.getElementById("vault-error");
+        err.style.display = "none";
+        btn.disabled = true;
+        btn.textContent = "جاري التحقق...";
+
+        adminKey = pass;
+        const check = await apiPost({ action: "verify" });
+        btn.disabled = false;
+        btn.textContent = "دخول إلى لوحة التحكم";
+
+        if (check.status === 200 && check.data.ok) {
+          sessionStorage.setItem(SESSION_KEY, pass);
+          unlockDashboard();
+        } else {
+          adminKey = "";
+          err.style.display = "block";
+        }
+      });
+
+      document.getElementById("logout-btn").addEventListener("click", function () {
+        sessionStorage.removeItem(SESSION_KEY);
+        location.reload();
+      });
+
+      if (adminKey) {
+        apiPost({ action: "verify" }).then(function (r) {
+          if (r.status === 200 && r.data.ok) unlockDashboard();
+        });
+      }
+
+      // Tabs
+      document.getElementById("admin-tabs").addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-tab]");
+        if (!btn) return;
+        const targetId = btn.getAttribute("data-tab");
+        document.querySelectorAll(".admin-tab").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+        document.querySelectorAll(".admin-panel").forEach(function (p) {
+          p.classList.toggle("active", p.id === targetId);
+        });
+      });
+
+      // Render Products with 1-Tap Size Toggles!
+      function renderAdminProducts() {
+        const prods = Store.getProducts();
+        document.getElementById("adm-prod-count").textContent = String(prods.length);
+        const listEl = document.getElementById("admin-products-list");
+
+        listEl.innerHTML = prods
+          .map(function (p) {
+            const activeSizes = p.sizes || [];
+            // Combine standard sizes + any custom sizes on this item
+            const allSizes = STANDARD_SIZES.slice();
+            activeSizes.forEach(function (s) {
+              if (allSizes.indexOf(s) === -1) allSizes.push(s);
+            });
+
+            const sizeChips = allSizes
+              .map(function (sz) {
+                const isOn = activeSizes.indexOf(sz) !== -1;
+                return (
+                  '<button type="button" class="size-toggle-chip ' +
+                  (isOn ? "on" : "off") +
+                  '" data-toggle-size="' +
+                  escapeHtml(sz) +
+                  '" data-prod-id="' +
+                  escapeHtml(p.id) +
+                  '">' +
+                  escapeHtml(sz) +
+                  (isOn ? " ✓" : " ✕") +
+                  "</button>"
+                );
+              })
+              .join("");
+
+            return (
+              '<div class="prod-manage-card">' +
+              '  <div class="prod-manage-top">' +
+              '    <div style="display:flex; align-items:center; gap:12px;">' +
+              '      <img src="' + escapeHtml(p.image || "favicon.svg") + '" alt="" style="width:54px; height:64px; object-fit:cover; border-radius:6px;">' +
+              "      <div>" +
+              '        <div style="font-weight:900;">' + escapeHtml(p.title_ar || p.title_fr) + "</div>" +
+              '        <div style="font-size:0.84rem; color:var(--steel-400);">' +
+              escapeHtml(p.cat) +
+              " • <strong style='color:#fff;'>" +
+              p.price +
+              " DH</strong></div>" +
+              "      </div>" +
+              "    </div>" +
+              '    <div style="display:flex; gap:7px; flex-wrap:wrap;">' +
+              '      <button type="button" class="btn ' + (p.inStock !== false ? "btn-whatsapp" : "btn-outline-blade") + '" style="padding:6px 12px; font-size:0.76rem;" data-toggle-stock="' + escapeHtml(p.id) + '">' +
+              (p.inStock !== false ? "متوفر ✓" : "نفذت الكمية ✕") +
+              "</button>" +
+              '      <button type="button" class="btn btn-outline-blade" style="padding:6px 12px; font-size:0.76rem;" data-edit-prod="' + escapeHtml(p.id) + '">✏️ تعديل</button>' +
+              '      <button type="button" class="btn btn-outline-blade" style="padding:6px 12px; font-size:0.76rem; color:var(--danger);" data-del-prod="' + escapeHtml(p.id) + '">🗑️</button>' +
+              "    </div>" +
+              "  </div>" +
+              '  <div class="size-toggles-bar">' +
+              '    <span style="font-size:0.78rem; color:var(--steel-400); font-weight:800; margin-left:4px;">المقاسات المتوفرة :</span>' +
+              sizeChips +
+              '    <button type="button" class="size-toggle-chip" style="background:transparent; color:var(--steel-300); border-style:dashed;" data-add-custom-size="' + escapeHtml(p.id) + '">+ مقاس آخر</button>' +
+              "  </div>" +
+              "</div>"
+            );
+          })
+          .join("");
+
+        const sel = document.getElementById("ad-prod-selector");
+        sel.innerHTML = prods
+          .map(function (p) {
+            return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.title_ar || p.title_fr) + " (" + p.price + " DH)</option>";
+          })
+          .join("");
+        updateAdLinks();
+      }
+
+      // Handle 1-Tap Size Toggles, Stock Toggles, Edit & Delete
+      document.getElementById("admin-products-list").addEventListener("click", async function (e) {
+        const sizeBtn = e.target.closest("[data-toggle-size]");
+        if (sizeBtn) {
+          const pid = sizeBtn.getAttribute("data-prod-id");
+          const sz = sizeBtn.getAttribute("data-toggle-size");
+          const prods = Store.getProducts().slice();
+          const item = prods.find(function (x) { return x.id === pid; });
+          if (!item) return;
+          const cur = (item.sizes || []).slice();
+          const ix = cur.indexOf(sz);
+          if (ix !== -1) {
+            if (cur.length === 1) {
+              alert("ملاحظة: إذا نفذت كل المقاسات، اضغط على زر (متوفر ✓) لتحويل المنتج إلى نفذت الكمية.");
+              return;
+            }
+            cur.splice(ix, 1);
+          } else {
+            // Insert in standard order
+            cur.push(sz);
+            cur.sort(function (a, b) {
+              const ia = STANDARD_SIZES.indexOf(a);
+              const ib = STANDARD_SIZES.indexOf(b);
+              if (ia === -1 && ib === -1) return 0;
+              if (ia === -1) return 1;
+              if (ib === -1) return -1;
+              return ia - ib;
+            });
+          }
+          item.sizes = cur;
+          Store.saveProducts(prods);
+          renderAdminProducts();
+          await pushCatalogToCloud("تم تحديث المقاسات مباشرة فالسيت ✓");
+          return;
+        }
+
+        const addSzBtn = e.target.closest("[data-add-custom-size]");
+        if (addSzBtn) {
+          const pid = addSzBtn.getAttribute("data-add-custom-size");
+          const newSz = prompt("أدخل اسم المقاس الجديد (مثلاً: 3XL أو 42 أو Taille Unique):");
+          if (!newSz || !newSz.trim()) return;
+          const prods = Store.getProducts().slice();
+          const item = prods.find(function (x) { return x.id === pid; });
+          if (!item) return;
+          if ((item.sizes || []).indexOf(newSz.trim()) === -1) {
+            item.sizes = (item.sizes || []).concat([newSz.trim()]);
+            Store.saveProducts(prods);
+            renderAdminProducts();
+            await pushCatalogToCloud("تمت إضافة المقاس مباشرة فالسيت ✓");
+          }
+          return;
+        }
+
+        const stockBtn = e.target.closest("[data-toggle-stock]");
+        if (stockBtn) {
+          const pid = stockBtn.getAttribute("data-toggle-stock");
+          const prods = Store.getProducts().slice();
+          const item = prods.find(function (x) { return x.id === pid; });
+          if (!item) return;
+          item.inStock = item.inStock === false ? true : false;
+          Store.saveProducts(prods);
+          renderAdminProducts();
+          await pushCatalogToCloud(item.inStock ? "تم تفعيل المنتج ✓" : "تم تحديد نفذت الكمية ✓");
+          return;
+        }
+
+        const editBtn = e.target.closest("[data-edit-prod]");
+        if (editBtn) {
+          const pid = editBtn.getAttribute("data-edit-prod");
+          const p = Store.getProducts().find(function (x) { return x.id === pid; });
+          if (!p) return;
+          document.getElementById("edit-prod-id").value = p.id;
+          document.getElementById("p-title-ar").value = p.title_ar || "";
+          document.getElementById("p-title-fr").value = p.title_fr || "";
+          document.getElementById("p-price").value = p.price || "";
+          document.getElementById("p-oldprice").value = p.oldPrice || "";
+          document.getElementById("p-cat").value = p.cat || "hoodies";
+          document.getElementById("p-badge").value = p.badge || "";
+          document.getElementById("p-sizes").value = (p.sizes || []).join(", ");
+          document.getElementById("p-colors").value = (p.colors || []).join(", ");
+          document.getElementById("p-desc-ar").value = p.desc_ar || "";
+          document.getElementById("p-image-data").value = p.image || "";
+          document.getElementById("p-image-preview").src = p.image || "favicon.svg";
+          document.getElementById("p-instock").checked = p.inStock !== false;
+          document.getElementById("prod-form-heading").textContent = "✏️ تعديل البياسة : " + (p.title_ar || p.title_fr);
+          document.getElementById("cancel-edit-btn").style.display = "inline-flex";
+          document.getElementById("prod-form-card").scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+
+        const delBtn = e.target.closest("[data-del-prod]");
+        if (delBtn) {
+          const pid = delBtn.getAttribute("data-del-prod");
+          if (confirm("واش متأكد بغيتي تحيد هاد البياسة من السيت؟")) {
+            Store.saveProducts(Store.getProducts().filter(function (x) { return x.id !== pid; }));
+            renderAdminProducts();
+            await pushCatalogToCloud("تم حذف البياسة من السيت ✓");
+          }
+        }
+      });
+
+      // Image Upload with Auto VINKO Dark Concrete Backdrop
+      const backdropImg = new Image();
+      backdropImg.src = "vinko-backdrop.jpg";
+
+      function processUploadedImage(img) {
+        const useBackdrop = document.getElementById("p-auto-backdrop").checked && backdropImg.complete && backdropImg.naturalWidth > 0;
+        const maxW = 580;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        if (!useBackdrop) {
+          ctx.drawImage(img, 0, 0, w, h);
+        } else {
+          ctx.drawImage(backdropImg, 0, 0, w, h);
+          const bgData = ctx.getImageData(0, 0, w, h);
+          const fgCanvas = document.createElement("canvas");
+          fgCanvas.width = w;
+          fgCanvas.height = h;
+          const fgCtx = fgCanvas.getContext("2d");
+          fgCtx.fillStyle = "#ffffff";
+          fgCtx.fillRect(0, 0, w, h);
+          fgCtx.drawImage(img, 0, 0, w, h);
+          const fgData = fgCtx.getImageData(0, 0, w, h);
+
+          const fd = fgData.data;
+          const bd = bgData.data;
+          const total = w * h;
+          const lums = new Uint8Array(total);
+          for (let i = 0; i < total; i++) {
+            lums[i] = (fd[i * 4] + fd[i * 4 + 1] + fd[i * 4 + 2]) / 3;
+          }
+          if (lums[0] > 225 && lums[w - 1] > 225) {
+            const ext = new Uint8Array(total);
+            const q = new Int32Array(total);
+            let head = 0, tail = 0;
+            [0, w - 1, (h - 1) * w, total - 1].forEach(function (s) { ext[s] = 1; q[tail++] = s; });
+            while (head < tail) {
+              const idx = q[head++];
+              const x = idx % w, y = (idx / w) | 0;
+              if (x > 0 && !ext[idx - 1] && lums[idx - 1] > 195) { ext[idx - 1] = 1; q[tail++] = idx - 1; }
+              if (x + 1 < w && !ext[idx + 1] && lums[idx + 1] > 195) { ext[idx + 1] = 1; q[tail++] = idx + 1; }
+              if (y > 0 && !ext[idx - w] && lums[idx - w] > 195) { ext[idx - w] = 1; q[tail++] = idx - w; }
+              if (y + 1 < h && !ext[idx + w] && lums[idx + w] > 195) { ext[idx + w] = 1; q[tail++] = idx + w; }
+            }
+            for (let i = 0; i < total; i++) {
+              const p = i * 4;
+              if (!ext[i]) {
+                bd[p] = fd[p]; bd[p + 1] = fd[p + 1]; bd[p + 2] = fd[p + 2];
+              } else if (lums[i] < 246) {
+                const sf = 0.6 + 0.4 * ((lums[i] - 195) / 51);
+                bd[p] = Math.max(0, bd[p] * sf);
+                bd[p + 1] = Math.max(0, bd[p + 1] * sf);
+                bd[p + 2] = Math.max(0, bd[p + 2] * sf);
+              }
+            }
+            ctx.putImageData(bgData, 0, 0);
+          } else {
+            ctx.drawImage(img, 0, 0, w, h);
+          }
+        }
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        document.getElementById("p-image-data").value = dataUrl;
+        document.getElementById("p-image-preview").src = dataUrl;
+      }
+
+      document.getElementById("p-image-file").addEventListener("change", function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            window._lastAdminImg = img;
+            processUploadedImage(img);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("p-auto-backdrop").addEventListener("change", function () {
+        if (window._lastAdminImg) processUploadedImage(window._lastAdminImg);
+      });
+
+      // Add / Save Product Form
+      document.getElementById("admin-prod-form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const btn = document.getElementById("save-prod-btn");
+        btn.disabled = true;
+        btn.textContent = "جاري النشر...";
+
+        const prods = Store.getProducts().slice();
+        const editId = document.getElementById("edit-prod-id").value.trim();
+
+        const titleAr = document.getElementById("p-title-ar").value.trim();
+        const titleFr = document.getElementById("p-title-fr").value.trim() || titleAr;
+        const price = Number(document.getElementById("p-price").value) || 0;
+        const oldPrice = Number(document.getElementById("p-oldprice").value) || 0;
+        const cat = document.getElementById("p-cat").value;
+        const badge = document.getElementById("p-badge").value.trim();
+        const sizes = document.getElementById("p-sizes").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+        const colors = document.getElementById("p-colors").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+        const descAr = document.getElementById("p-desc-ar").value.trim();
+        const imgData = document.getElementById("p-image-data").value;
+        const inStock = document.getElementById("p-instock").checked;
+
+        if (editId) {
+          const idx = prods.findIndex(function (x) { return x.id === editId; });
+          if (idx !== -1) {
+            prods[idx] = Object.assign({}, prods[idx], {
+              title_ar: titleAr,
+              title_fr: titleFr,
+              price: price,
+              oldPrice: oldPrice,
+              cat: cat,
+              badge: badge,
+              sizes: sizes.length ? sizes : ["Unique"],
+              colors: colors.length ? colors : ["Noir"],
+              desc_ar: descAr,
+              desc_fr: descAr,
+              inStock: inStock,
+              image: imgData || prods[idx].image
+            });
+          }
+        } else {
+          prods.unshift({
+            id: "vinko-" + Date.now().toString(36),
+            cat: cat,
+            title_ar: titleAr,
+            title_fr: titleFr,
+            desc_ar: descAr,
+            desc_fr: descAr,
+            price: price,
+            oldPrice: oldPrice,
+            badge: badge,
+            inStock: inStock,
+            sizes: sizes.length ? sizes : ["S", "M", "L", "XL"],
+            colors: colors.length ? colors : ["Noir"],
+            image: imgData || "logo.jpg"
+          });
+        }
+
+        Store.saveProducts(prods);
+        resetProdForm();
+        renderAdminProducts();
+        await pushCatalogToCloud("تم حفظ البياسة ونشرها فالسيت ✓");
+        btn.disabled = false;
+        btn.textContent = "💾 حفظ ونشر مباشرة فالسيت";
+      });
+
+      function resetProdForm() {
+        document.getElementById("admin-prod-form").reset();
+        document.getElementById("edit-prod-id").value = "";
+        document.getElementById("p-image-data").value = "";
+        document.getElementById("p-image-preview").src = "favicon.svg";
+        document.getElementById("p-sizes").value = "S, M, L, XL, XXL";
+        document.getElementById("p-colors").value = "Noir";
+        document.getElementById("prod-form-heading").textContent = "+ إضافة بياسة جديدة مباشرة للسيت";
+        document.getElementById("cancel-edit-btn").style.display = "none";
+      }
+
+      document.getElementById("cancel-edit-btn").addEventListener("click", resetProdForm);
+
+      // Cloud Orders
+      async function loadCloudOrders() {
+        const out = await apiPost({ action: "get_orders" });
+        if (out.status === 200 && out.data.ok) {
+          cloudOrders = out.data.orders || [];
+        }
+        renderOrders();
+      }
+
+      function renderOrders() {
+        document.getElementById("adm-orders-count").textContent = String(cloudOrders.length);
+        const box = document.getElementById("admin-orders-list");
+        if (cloudOrders.length === 0) {
+          box.innerHTML = '<div style="padding:28px; text-align:center; color:var(--steel-400);">ما كاينة حتى كوموند جديدة حالياً.</div>';
+          return;
+        }
+        box.innerHTML = cloudOrders
+          .map(function (o) {
+            const itemsTxt = (o.items || []).map(function (i) { return escapeHtml(i.title) + " [" + escapeHtml(i.size) + " x" + i.qty + "]"; }).join(" ، ");
+            const waClientUrl = Store.buildWhatsAppUrl(
+              "السلام عليكم " + o.customer.name + " ، معاك VINKO STORE بخصوص الطلب رقم " + o.id + " (" + o.total + " DH). واش نأكدو الإرسال لمدينة " + o.customer.city + "؟",
+              o.customer.phone
+            );
+            return (
+              '<div class="prod-manage-card">' +
+              '  <div class="prod-manage-top" style="align-items:flex-start;">' +
+              "    <div>" +
+              '      <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">' +
+              '        <strong class="display-font" style="font-size:0.9rem;">#' + escapeHtml(o.id) + "</strong>" +
+              '        <span style="font-size:0.76rem; color:var(--steel-600);">' + new Date(o.createdAt).toLocaleString() + "</span>" +
+              "      </div>" +
+              '      <div style="font-weight:800;">👤 ' + escapeHtml(o.customer.name) + " — 📞 " + escapeHtml(o.customer.phone) + "</div>" +
+              '      <div style="font-size:0.84rem; color:var(--steel-400);">🏙️ ' + escapeHtml(o.customer.city) + " — " + escapeHtml(o.customer.address) + "</div>" +
+              '      <div style="font-size:0.86rem; margin-top:5px;">🛍️ ' + itemsTxt + " | <strong>" + o.total + " DH</strong></div>" +
+              "    </div>" +
+              '    <div style="display:flex; gap:8px;">' +
+              '      <a href="' + waClientUrl + '" target="_blank" class="btn btn-whatsapp" style="padding:6px 12px; font-size:0.78rem;">💬 واتساب الزبون</a>' +
+              '      <button type="button" class="btn btn-outline-blade" style="padding:6px 10px; font-size:0.78rem; color:var(--danger);" data-del-order="' + escapeHtml(o.id) + '">✕</button>' +
+              "    </div>" +
+              "  </div>" +
+              "</div>"
+            );
+          })
+          .join("");
+      }
+
+      document.getElementById("refresh-orders-btn").addEventListener("click", loadCloudOrders);
+
+      document.getElementById("admin-orders-list").addEventListener("click", async function (e) {
+        const d = e.target.closest("[data-del-order]");
+        if (!d) return;
+        const oid = d.getAttribute("data-del-order");
+        cloudOrders = cloudOrders.filter(function (x) { return x.id !== oid; });
+        renderOrders();
+        await apiPost({ action: "update_orders", orders: cloudOrders });
+        showToast("تم حذف الطلب ✓");
+      });
+
+      document.getElementById("export-orders-csv").addEventListener("click", function () {
+        if (!cloudOrders.length) return alert("لا توجد طلبات للتصدير");
+        const rows = [["ID", "Date", "Client", "Telephone", "Ville", "Adresse", "Articles", "Total DH"]];
+        cloudOrders.forEach(function (o) {
+          const items = (o.items || []).map(function (i) { return i.title + " (" + i.size + " x" + i.qty + ")"; }).join(" | ");
+          rows.push([o.id, o.createdAt, o.customer.name, o.customer.phone, o.customer.city, o.customer.address, items, o.total]);
+        });
+        const csv = "\uFEFF" + rows.map(function (r) {
+          return r.map(function (v) { return '"' + String(v || "").replace(/"/g, '""') + '"'; }).join(",");
+        }).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "commandes-vinkostore.csv";
+        a.click();
+      });
+
+      // Instagram Ad Links
+      function updateAdLinks() {
+        const pid = document.getElementById("ad-prod-selector").value;
+        document.getElementById("prod-ad-link-output").value = "https://vinkostore.my/insta?product=" + encodeURIComponent(pid || "");
+      }
+      document.getElementById("ad-prod-selector").addEventListener("change", updateAdLinks);
+
+      document.addEventListener("click", function (e) {
+        const cp = e.target.closest("[data-copy-target]");
+        if (!cp) return;
+        const input = document.getElementById(cp.getAttribute("data-copy-target"));
+        if (!input) return;
+        input.select();
+        navigator.clipboard.writeText(input.value).catch(function () {});
+        showToast("تم نسخ الرابط 📋");
+      });
+
+      // Settings
+      function loadSettingsForm() {
+        const cfg = Store.getConfig();
+        document.getElementById("cfg-wa").value = cfg.whatsappNumber || "";
+        document.getElementById("cfg-ig-handle").value = cfg.instagramHandle || "";
+        document.getElementById("cfg-ig-url").value = cfg.instagramUrl || "";
+        document.getElementById("cfg-tt-url").value = cfg.tiktokUrl || "";
+        document.getElementById("cfg-ship-fee").value = cfg.shippingFee != null ? cfg.shippingFee : 35;
+        document.getElementById("cfg-free-qty").value = cfg.freeShippingMinQty || 2;
+        document.getElementById("cfg-pixel").value = cfg.metaPixelId || "";
+        document.getElementById("cfg-webhook").value = cfg.webhookUrl || "";
+      }
+
+      document.getElementById("admin-settings-form").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        Store.saveConfig({
+          whatsappNumber: document.getElementById("cfg-wa").value.trim(),
+          instagramHandle: document.getElementById("cfg-ig-handle").value.trim(),
+          instagramUrl: document.getElementById("cfg-ig-url").value.trim(),
+          tiktokUrl: document.getElementById("cfg-tt-url").value.trim(),
+          shippingFee: Number(document.getElementById("cfg-ship-fee").value) || 0,
+          freeShippingMinQty: Number(document.getElementById("cfg-free-qty").value) || 2,
+          metaPixelId: document.getElementById("cfg-pixel").value.trim(),
+          webhookUrl: document.getElementById("cfg-webhook").value.trim()
+        });
+        await pushCatalogToCloud("تم حفظ الإعدادات مباشرة فالسيت ✓");
+      });
+    })();
+  </script>
+</body>
+</html>

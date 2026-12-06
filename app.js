@@ -424,6 +424,18 @@
   document.addEventListener("DOMContentLoaded", function () {
     Store.initMetaPixel();
     applyLanguage();
+    if (Store.syncFromCloud) {
+      Store.syncFromCloud().then(function (changed) {
+        if (changed) {
+          applyBrandingAndLinks();
+          renderProducts();
+          const dp = new URLSearchParams(window.location.search).get("product");
+          if (dp && document.getElementById("product-modal-backdrop").classList.contains("open")) {
+            openProductModal(dp);
+          }
+        }
+      });
+    }
 
     const params = new URLSearchParams(window.location.search);
     if (params.get("from") === "ig" || params.get("utm_source") === "instagram") {

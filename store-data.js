@@ -296,6 +296,9 @@
     LANG: "vinkostore_lang_v1"
   };
 
+  let cloudConfig = null;
+  let cloudProducts = null;
+
   function safeParse(raw, fallback) {
     if (!raw) return fallback;
     try {
@@ -306,6 +309,9 @@
   }
 
   function getConfig() {
+    if (cloudConfig) {
+      return Object.assign({}, DEFAULT_CONFIG, cloudConfig);
+    }
     const saved = safeParse(localStorage.getItem(STORAGE_KEYS.CONFIG), null);
     const base = window.VINKO_CUSTOM_CONFIG
       ? Object.assign({}, DEFAULT_CONFIG, window.VINKO_CUSTOM_CONFIG)
@@ -315,11 +321,15 @@
 
   function saveConfig(newCfg) {
     const merged = Object.assign(getConfig(), newCfg);
+    cloudConfig = merged;
     localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(merged));
     return merged;
   }
 
   function getProducts() {
+    if (Array.isArray(cloudProducts) && cloudProducts.length > 0) {
+      return cloudProducts;
+    }
     const saved = safeParse(localStorage.getItem(STORAGE_KEYS.PRODUCTS), null);
     if (Array.isArray(saved) && saved.length > 0) return saved;
     if (Array.isArray(window.VINKO_CUSTOM_PRODUCTS) && window.VINKO_CUSTOM_PRODUCTS.length > 0) {
@@ -329,8 +339,31 @@
   }
 
   function saveProducts(list) {
+    cloudProducts = list;
     localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(list));
     return list;
+  }
+
+  async function syncFromCloud() {
+    try {
+      const res = await fetch("/api/store?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      let changed = false;
+      if (data && data.config) {
+        cloudConfig = data.config;
+        localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(data.config));
+        changed = true;
+      }
+      if (data && Array.isArray(data.products) && data.products.length > 0) {
+        cloudProducts = data.products;
+        localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(data.products));
+        changed = true;
+      }
+      return changed;
+    } catch (e) {
+      return false;
+    }
   }
 
   function resetProductsToDefault() {
@@ -355,6 +388,15 @@
     );
     orders.unshift(record);
     localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+
+    // Save order to Vercel Cloud Admin Inbox
+    try {
+      fetch("/api/store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create_order", order: record })
+      }).catch(function () {});
+    } catch (e) {}
 
     trackPixel("Purchase", {
       value: record.total || 0,
@@ -483,6 +525,7 @@
     buildWhatsAppUrl: buildWhatsAppUrl,
     calcTotals: calcTotals,
     initMetaPixel: initMetaPixel,
-    trackPixel: trackPixel
+    trackPixel: trackPixel,
+    syncFromCloud: syncFromCloud
   };
 })();

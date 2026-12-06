@@ -98,11 +98,11 @@
       let lang = Store.getLang();
       const params = new URLSearchParams(window.location.search);
       const prodId = params.get("product");
-      const products = Store.getProducts();
-      const cfg = Store.getConfig();
-      const currency = cfg.currency || "DH";
+      let products = Store.getProducts();
+      let cfg = Store.getConfig();
+      let currency = cfg.currency || "DH";
 
-      const matchedProd = prodId
+      let matchedProd = prodId
         ? products.find(function (p) { return p.id === prodId; })
         : null;
 
@@ -225,6 +225,19 @@
       });
 
       render();
+      if (Store.syncFromCloud) {
+        Store.syncFromCloud().then(function (changed) {
+          if (changed) {
+            products = Store.getProducts();
+            cfg = Store.getConfig();
+            currency = cfg.currency || "DH";
+            matchedProd = prodId ? products.find(function (p) { return p.id === prodId; }) : null;
+            document.getElementById("gw-ig-link").href = cfg.instagramUrl || "https://instagram.com";
+            document.getElementById("gw-ig-handle").textContent = cfg.instagramHandle || "@vinkostore";
+            render();
+          }
+        });
+      }
     })();
   </script>
 </body>
