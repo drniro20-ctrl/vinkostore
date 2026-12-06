@@ -5,7 +5,7 @@
 (function () {
   const DEFAULT_CONFIG = {
     storeName: "VINKO STORE",
-    whatsappNumber: "212600000000",
+    whatsappNumber: "212781579823",
     instagramHandle: "@vinkostore",
     instagramUrl: "https://instagram.com/vinkostore",
     tiktokUrl: "https://tiktok.com/@vinkostore",
@@ -408,7 +408,7 @@
     if (digits.startsWith("0") && digits.length === 10) {
       digits = "212" + digits.slice(1);
     }
-    return digits || "212600000000";
+    return digits || "212781579823";
   }
 
   function buildWhatsAppUrl(text, customPhone) {

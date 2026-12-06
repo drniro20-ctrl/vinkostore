@@ -336,14 +336,16 @@
   }
 
   function showOrderSuccess(savedOrder) {
+    const waSummaryUrl = Store.buildWhatsAppUrl(formatOrderWhatsAppSummary(savedOrder));
     document.getElementById("cart-modal-backdrop").classList.remove("open");
     document.getElementById("product-modal-backdrop").classList.add("open");
     document.getElementById("modal-order-view").style.display = "none";
     document.getElementById("modal-success-view").style.display = "block";
     document.getElementById("success-order-ref").textContent = "#" + savedOrder.id;
-    document.getElementById("success-wa-confirm-link").href = Store.buildWhatsAppUrl(
-      formatOrderWhatsAppSummary(savedOrder)
-    );
+    document.getElementById("success-wa-confirm-link").href = waSummaryUrl;
+    if (!Store.getConfig().webhookUrl) {
+      window.open(waSummaryUrl, "_blank");
+    }
   }
 
   function updateCartBadge() {
