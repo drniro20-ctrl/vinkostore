@@ -65,7 +65,7 @@
       image: "jogger-gris-front.jpg?v=1",
       images: [
         "jogger-gris-front.jpg?v=1",
-        "jogger-gris-back.jpg?v=1"
+        "jogger-gris-back.jpg?v=2"
       ]
     }
   ];

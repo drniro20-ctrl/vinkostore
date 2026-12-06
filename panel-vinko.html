@@ -105,6 +105,76 @@
       text-decoration: line-through;
       border-color: rgba(255,255,255,0.08);
     }
+    .photo-strip-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255,255,255,0.08);
+    }
+    .photo-mini-box {
+      background: #121217;
+      border: 1px solid var(--border-steel);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 96px;
+    }
+    .photo-mini-box img {
+      width: 82px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .photo-mini-lbl {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--steel-300);
+    }
+    .photo-mini-actions {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .photo-act-btn {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 4px;
+      padding: 3px 4px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .photo-act-btn.del {
+      color: #f87171;
+      border-color: rgba(248,113,113,0.35);
+      background: rgba(248,113,113,0.08);
+    }
+    .photo-add-tile {
+      width: 90px;
+      min-height: 128px;
+      background: rgba(255,255,255,0.03);
+      border: 1px dashed var(--border-bright);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px;
+    }
     .copy-box {
       display: flex;
       gap: 8px;
@@ -256,18 +326,20 @@
             </div>
 
             <div class="form-field">
-              <label>📸 صورة المنتج من التليفون أو البيسي</label>
-              <div style="margin:6px 0 8px;">
+              <label>📸 تصاور المنتج (تقدر تزيد تصويرة، تبدلها، أو تمسح أي وحدة بغيتي)</label>
+              <div style="margin:6px 0 10px;">
                 <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:0.83rem; background:rgba(255,255,255,0.06); padding:6px 12px; border-radius:6px; border:1px solid var(--border-steel);">
                   <input type="checkbox" id="p-auto-backdrop" checked style="width:16px; height:16px;">
                   <span>🖤 إزالة الخلفية البيضاء تلقائياً ووضع خلفية VINKO الرمادية الكحلة</span>
                 </label>
               </div>
-              <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
                 <input type="file" id="p-image-file" accept="image/*" multiple class="form-input" style="max-width:320px;">
-                <img id="p-image-preview" src="favicon.svg" alt="Preview" style="width:64px; height:74px; object-fit:cover; border-radius:6px; border:1px solid var(--border-bright);">
+                <button type="button" id="clear-all-form-photos" class="btn btn-outline-blade" style="padding:8px 12px; font-size:0.78rem; color:#f87171; display:none;">🗑️ مسح كاع التصاور</button>
               </div>
-              <div style="font-size:0.76rem; color:var(--steel-400); margin-top:4px;">💡 يمكنك اختيار صورة واحدة أو صورتين معاً (الأمام + الخلف).</div>
+              <div id="form-photos-list" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;"></div>
+              <div style="font-size:0.76rem; color:var(--steel-400); margin-top:6px;">💡 كل تصويرة حطيتيها كتبان هنا وتحتها بطونة <strong>مسح 🗑️</strong> أو <strong>بدّل 🔄</strong>.</div>
+              <input type="file" id="quick-photo-picker" accept="image/*" style="display:none;">
               <input type="hidden" id="p-image-data" value="">
               <input type="hidden" id="p-images-json" value="">
             </div>
@@ -433,17 +505,23 @@
 
       async function syncMissingDefaultDrops(showMsg) {
         const current = Store.getProducts().slice();
-        let added = 0;
+        let changed = 0;
         (Store.DEFAULT_PRODUCTS || []).forEach(function (defProd) {
-          if (!current.some(function (x) { return x.id === defProd.id; })) {
+          const existing = current.find(function (x) { return x.id === defProd.id; });
+          if (!existing) {
             current.push(defProd);
-            added++;
+            changed++;
+          } else if (defProd.id === "vinko-jogger-gris" && Array.isArray(existing.images)) {
+            const idxV1 = existing.images.indexOf("jogger-gris-back.jpg?v=1");
+            const idxAssetV1 = existing.images.indexOf("jogger-gris-back.jpg?v=1");
+            if (idxV1 !== -1) { existing.images[idxV1] = "jogger-gris-back.jpg?v=2"; changed++; }
+            if (idxAssetV1 !== -1) { existing.images[idxAssetV1] = "jogger-gris-back.jpg?v=2"; changed++; }
           }
         });
-        if (added > 0) {
+        if (changed > 0) {
           Store.saveProducts(current);
           renderAdminProducts();
-          await pushCatalogToCloud("تمت إضافة الموديل الجديد للسيت ✓");
+          await pushCatalogToCloud("تم تحديث ومزامنة الصور والموديلات ✓");
         } else if (showMsg) {
           showToast("جميع الموديلات متزامنة ✓");
         }
@@ -539,6 +617,23 @@
               })
               .join("");
 
+            const prodPhotos = getProductPhotoList(p);
+            const photosHtml = prodPhotos
+              .map(function (phUrl, phIdx) {
+                const phLbl = phIdx === 0 ? "1 • الأمام" : phIdx === 1 ? "2 • الخلف" : "صورة " + (phIdx + 1);
+                return (
+                  '<div class="photo-mini-box">' +
+                  '  <img src="' + escapeHtml(phUrl) + '" alt="">' +
+                  '  <span class="photo-mini-lbl">' + phLbl + "</span>" +
+                  '  <div class="photo-mini-actions">' +
+                  '    <button type="button" class="photo-act-btn" data-card-photo-rep="' + phIdx + '" data-prod-id="' + escapeHtml(p.id) + '">🔄 بدّل</button>' +
+                  '    <button type="button" class="photo-act-btn del" data-card-photo-del="' + phIdx + '" data-prod-id="' + escapeHtml(p.id) + '">🗑️ مسح</button>' +
+                  "  </div>" +
+                  "</div>"
+                );
+              })
+              .join("");
+
             return (
               '<div class="prod-manage-card">' +
               '  <div class="prod-manage-top">' +
@@ -565,6 +660,13 @@
               '    <span style="font-size:0.78rem; color:var(--steel-400); font-weight:800; margin-left:4px;">المقاسات المتوفرة :</span>' +
               sizeChips +
               '    <button type="button" class="size-toggle-chip" style="background:transparent; color:var(--steel-300); border-style:dashed;" data-add-custom-size="' + escapeHtml(p.id) + '">+ مقاس آخر</button>' +
+              "  </div>" +
+              '  <div class="photo-strip-bar">' +
+              '    <span style="font-size:0.78rem; color:var(--steel-400); font-weight:800; margin-left:4px;">📸 التصاور :</span>' +
+              photosHtml +
+              '    <button type="button" class="photo-add-tile" data-card-photo-add="' + escapeHtml(p.id) + '">' +
+              '      <span style="font-size:1.25rem;">＋</span><span>زيد تصويرة</span>' +
+              "    </button>" +
               "  </div>" +
               "</div>"
             );
@@ -646,6 +748,60 @@
           return;
         }
 
+        const cardPhotoDel = e.target.closest("[data-card-photo-del]");
+        if (cardPhotoDel) {
+          const pid = cardPhotoDel.getAttribute("data-prod-id");
+          const pIdx = Number(cardPhotoDel.getAttribute("data-card-photo-del"));
+          const prods = Store.getProducts().slice();
+          const item = prods.find(function (x) { return x.id === pid; });
+          if (!item) return;
+          const list = getProductPhotoList(item);
+          if (list.length <= 1) {
+            if (!confirm("هادي هي التصويرة الوحيدة ديال هاد البياسة. واش بغيتي تمسحها وتحط تصويرة جديدة؟")) return;
+          }
+          list.splice(pIdx, 1);
+          setProductPhotoList(item, list);
+          Store.saveProducts(prods);
+          renderAdminProducts();
+          await pushCatalogToCloud("تم مسح التصويرة مباشرة فالسيت ✓");
+          return;
+        }
+
+        const cardPhotoRep = e.target.closest("[data-card-photo-rep]");
+        if (cardPhotoRep) {
+          const pid = cardPhotoRep.getAttribute("data-prod-id");
+          const pIdx = Number(cardPhotoRep.getAttribute("data-card-photo-rep"));
+          openQuickPhotoPicker(async function (dataUrl) {
+            const prods = Store.getProducts().slice();
+            const item = prods.find(function (x) { return x.id === pid; });
+            if (!item) return;
+            const list = getProductPhotoList(item);
+            list[pIdx] = dataUrl;
+            setProductPhotoList(item, list);
+            Store.saveProducts(prods);
+            renderAdminProducts();
+            await pushCatalogToCloud("تم تبديل التصويرة مباشرة فالسيت ✓");
+          });
+          return;
+        }
+
+        const cardPhotoAdd = e.target.closest("[data-card-photo-add]");
+        if (cardPhotoAdd) {
+          const pid = cardPhotoAdd.getAttribute("data-card-photo-add");
+          openQuickPhotoPicker(async function (dataUrl) {
+            const prods = Store.getProducts().slice();
+            const item = prods.find(function (x) { return x.id === pid; });
+            if (!item) return;
+            const list = getProductPhotoList(item);
+            list.push(dataUrl);
+            setProductPhotoList(item, list);
+            Store.saveProducts(prods);
+            renderAdminProducts();
+            await pushCatalogToCloud("تمت إضافة التصويرة مباشرة فالسيت ✓");
+          });
+          return;
+        }
+
         const editBtn = e.target.closest("[data-edit-prod]");
         if (editBtn) {
           const pid = editBtn.getAttribute("data-edit-prod");
@@ -661,8 +817,8 @@
           document.getElementById("p-sizes").value = (p.sizes || []).join(", ");
           document.getElementById("p-colors").value = (p.colors || []).join(", ");
           document.getElementById("p-desc-ar").value = p.desc_ar || "";
-          document.getElementById("p-image-data").value = p.image || "";
-          document.getElementById("p-image-preview").src = p.image || "favicon.svg";
+          formPhotos = getProductPhotoList(p);
+          renderFormPhotos();
           document.getElementById("p-instock").checked = p.inStock !== false;
           document.getElementById("prod-form-heading").textContent = "✏️ تعديل البياسة : " + (p.title_ar || p.title_fr);
           document.getElementById("cancel-edit-btn").style.display = "inline-flex";
@@ -681,13 +837,29 @@
         }
       });
 
-      // Image Upload with Auto VINKO Dark Concrete Backdrop
+      // Image Upload & Full Multi-Photo Gallery Manager
       const backdropImg = new Image();
       backdropImg.src = "vinko-backdrop.jpg";
+      let formPhotos = [];
+      let quickPickerCallback = null;
 
-      function processUploadedImage(img) {
+      function getProductPhotoList(p) {
+        if (!p) return [];
+        if (Array.isArray(p.images) && p.images.length > 0) {
+          return p.images.filter(Boolean).slice();
+        }
+        return p.image ? [p.image] : [];
+      }
+
+      function setProductPhotoList(p, list) {
+        const clean = (list || []).filter(Boolean);
+        p.image = clean[0] || "favicon.svg";
+        p.images = clean.length > 1 ? clean.slice() : [];
+      }
+
+      function convertImageToStudioUrl(img) {
         const useBackdrop = document.getElementById("p-auto-backdrop").checked && backdropImg.complete && backdropImg.naturalWidth > 0;
-        const maxW = 580;
+        const maxW = 620;
         const scale = img.width > maxW ? maxW / img.width : 1;
         const w = Math.round(img.width * scale);
         const h = Math.round(img.height * scale);
@@ -746,44 +918,122 @@
             ctx.drawImage(img, 0, 0, w, h);
           }
         }
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-        document.getElementById("p-image-data").value = dataUrl;
-        document.getElementById("p-image-preview").src = dataUrl;
+        return canvas.toDataURL("image/jpeg", 0.84);
       }
+
+      function readFileAsStudioUrl(file) {
+        return new Promise(function (resolve) {
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              resolve(convertImageToStudioUrl(img));
+            };
+            img.onerror = function () { resolve(""); };
+            img.src = ev.target.result;
+          };
+          reader.onerror = function () { resolve(""); };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function openQuickPhotoPicker(cb) {
+        quickPickerCallback = cb;
+        const inp = document.getElementById("quick-photo-picker");
+        inp.value = "";
+        inp.click();
+      }
+
+      document.getElementById("quick-photo-picker").addEventListener("change", async function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (!f || !quickPickerCallback) return;
+        const cb = quickPickerCallback;
+        quickPickerCallback = null;
+        const url = await readFileAsStudioUrl(f);
+        if (url) await cb(url);
+      });
+
+      function renderFormPhotos() {
+        const box = document.getElementById("form-photos-list");
+        const clrBtn = document.getElementById("clear-all-form-photos");
+        document.getElementById("p-image-data").value = formPhotos[0] || "";
+        document.getElementById("p-images-json").value = formPhotos.length > 1 ? JSON.stringify(formPhotos) : "";
+        if (clrBtn) clrBtn.style.display = formPhotos.length > 0 ? "inline-flex" : "none";
+
+        if (!formPhotos.length) {
+          box.innerHTML = '<div style="font-size:0.8rem; color:var(--steel-600); padding:8px 0;">مازال ما ختاريتي حتى تصويرة.</div>';
+          return;
+        }
+        box.innerHTML = formPhotos
+          .map(function (u, idx) {
+            const lbl = idx === 0 ? "1 • الأمام (الرئيسية)" : idx === 1 ? "2 • الخلف" : "صورة " + (idx + 1);
+            const mainBtn = idx > 0
+              ? '<button type="button" class="photo-act-btn" style="margin-top:3px; width:100%;" data-form-photo-main="' + idx + '">⭐ ردّها اللولة</button>'
+              : "";
+            return (
+              '<div class="photo-mini-box" style="width:110px;">' +
+              '  <img src="' + escapeHtml(u) + '" alt="" style="width:94px; height:114px;">' +
+              '  <span class="photo-mini-lbl">' + lbl + "</span>" +
+              '  <div class="photo-mini-actions">' +
+              '    <button type="button" class="photo-act-btn" data-form-photo-rep="' + idx + '">🔄 بدّل</button>' +
+              '    <button type="button" class="photo-act-btn del" data-form-photo-del="' + idx + '">🗑️ مسح</button>' +
+              "  </div>" +
+              mainBtn +
+              "</div>"
+            );
+          })
+          .join("");
+      }
+
+      renderFormPhotos();
+
+      document.getElementById("form-photos-list").addEventListener("click", function (e) {
+        const del = e.target.closest("[data-form-photo-del]");
+        if (del) {
+          const ix = Number(del.getAttribute("data-form-photo-del"));
+          formPhotos.splice(ix, 1);
+          document.getElementById("p-image-file").value = "";
+          renderFormPhotos();
+          showToast("تم مسح التصويرة من الفورم ✓");
+          return;
+        }
+        const rep = e.target.closest("[data-form-photo-rep]");
+        if (rep) {
+          const ix = Number(rep.getAttribute("data-form-photo-rep"));
+          openQuickPhotoPicker(function (url) {
+            formPhotos[ix] = url;
+            renderFormPhotos();
+          });
+          return;
+        }
+        const mkMain = e.target.closest("[data-form-photo-main]");
+        if (mkMain) {
+          const ix = Number(mkMain.getAttribute("data-form-photo-main"));
+          const chosen = formPhotos.splice(ix, 1)[0];
+          formPhotos.unshift(chosen);
+          renderFormPhotos();
+        }
+      });
+
+      document.getElementById("clear-all-form-photos").addEventListener("click", function () {
+        formPhotos = [];
+        document.getElementById("p-image-file").value = "";
+        renderFormPhotos();
+      });
 
       document.getElementById("sync-new-drops-btn").addEventListener("click", function () {
         syncMissingDefaultDrops(true);
       });
 
-      document.getElementById("p-image-file").addEventListener("change", function (e) {
+      document.getElementById("p-image-file").addEventListener("change", async function (e) {
         const files = Array.prototype.slice.call((e.target && e.target.files) || []);
         if (!files.length) return;
-        const processed = [];
-        window._lastAdminImgs = [];
-        files.slice(0, 4).forEach(function (file, idx) {
-          const reader = new FileReader();
-          reader.onload = function (ev) {
-            const img = new Image();
-            img.onload = function () {
-              window._lastAdminImgs[idx] = img;
-              if (idx === 0) window._lastAdminImg = img;
-              processUploadedImage(img);
-              processed[idx] = document.getElementById("p-image-data").value;
-              const valid = processed.filter(Boolean);
-              if (valid.length > 0) {
-                document.getElementById("p-image-data").value = valid[0];
-                document.getElementById("p-image-preview").src = valid[0];
-                document.getElementById("p-images-json").value = valid.length > 1 ? JSON.stringify(valid) : "";
-              }
-            };
-            img.src = ev.target.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      });
-
-      document.getElementById("p-auto-backdrop").addEventListener("change", function () {
-        if (window._lastAdminImg) processUploadedImage(window._lastAdminImg);
+        for (let i = 0; i < files.length; i++) {
+          const url = await readFileAsStudioUrl(files[i]);
+          if (url) formPhotos.push(url);
+        }
+        e.target.value = "";
+        renderFormPhotos();
       });
 
       // Add / Save Product Form
@@ -805,18 +1055,12 @@
         const sizes = document.getElementById("p-sizes").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
         const colors = document.getElementById("p-colors").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
         const descAr = document.getElementById("p-desc-ar").value.trim();
-        const imgData = document.getElementById("p-image-data").value;
-        const imgsJsonRaw = document.getElementById("p-images-json").value;
-        let imgsArr = null;
-        if (imgsJsonRaw) {
-          try { imgsArr = JSON.parse(imgsJsonRaw); } catch (err) { imgsArr = null; }
-        }
         const inStock = document.getElementById("p-instock").checked;
 
         if (editId) {
           const idx = prods.findIndex(function (x) { return x.id === editId; });
           if (idx !== -1) {
-            const patch = {
+            const updatedObj = Object.assign({}, prods[idx], {
               title_ar: titleAr,
               title_fr: titleFr,
               price: price,
@@ -827,11 +1071,10 @@
               colors: colors.length ? colors : ["Noir"],
               desc_ar: descAr,
               desc_fr: descAr,
-              inStock: inStock,
-              image: imgData || prods[idx].image
-            };
-            if (Array.isArray(imgsArr) && imgsArr.length > 1) patch.images = imgsArr;
-            prods[idx] = Object.assign({}, prods[idx], patch);
+              inStock: inStock
+            });
+            setProductPhotoList(updatedObj, formPhotos);
+            prods[idx] = updatedObj;
           }
         } else {
           const created = {
@@ -847,9 +1090,11 @@
             inStock: inStock,
             sizes: sizes.length ? sizes : ["S", "M", "L", "XL"],
             colors: colors.length ? colors : ["Noir"],
-            image: imgData || "logo.jpg"
+            image: "logo.jpg"
           };
-          if (Array.isArray(imgsArr) && imgsArr.length > 1) created.images = imgsArr;
+          if (formPhotos.length > 0) {
+            setProductPhotoList(created, formPhotos);
+          }
           prods.unshift(created);
         }
 
@@ -864,9 +1109,8 @@
       function resetProdForm() {
         document.getElementById("admin-prod-form").reset();
         document.getElementById("edit-prod-id").value = "";
-        document.getElementById("p-image-data").value = "";
-        document.getElementById("p-images-json").value = "";
-        document.getElementById("p-image-preview").src = "favicon.svg";
+        formPhotos = [];
+        renderFormPhotos();
         document.getElementById("p-sizes").value = "S, M, L, XL, XXL";
         document.getElementById("p-colors").value = "Noir";
         document.getElementById("prod-form-heading").textContent = "+ إضافة بياسة جديدة مباشرة للسيت";
