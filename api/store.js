@@ -112,9 +112,22 @@ module.exports = async function handler(req, res) {
       }
       const orders = await readBlobJson(ORDERS_KEY, []);
       const listArr = Array.isArray(orders) ? orders : [];
-      listArr.unshift(order);
+      const existingIdx = order.id
+        ? listArr.findIndex((o) => o && o.id === order.id)
+        : -1;
+      if (existingIdx !== -1) {
+        if (!Array.isArray(order.items) || order.items.length === 0) {
+          listArr.splice(existingIdx, 1);
+        } else {
+          listArr[existingIdx] = Object.assign({}, listArr[existingIdx], order, {
+            updatedAt: new Date().toISOString()
+          });
+        }
+      } else if (!Array.isArray(order.items) || order.items.length > 0) {
+        listArr.unshift(order);
+      }
       await writeBlobJson(ORDERS_KEY, listArr.slice(0, 500));
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, id: order.id });
     }
 
     if (action === "get_orders") {
