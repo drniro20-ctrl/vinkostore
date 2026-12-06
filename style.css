@@ -421,6 +421,73 @@ button, input, select, textarea {
   filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.7));
 }
 
+/* Hero campaign model photo */
+.hero-model-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.hero-model-box {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-steel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+  background: #111114;
+}
+
+.hero-model-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  animation: heroModelIn 0.9s ease-out both;
+}
+
+.hero-model-box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 62%, rgba(7, 7, 9, 0.85) 100%);
+  pointer-events: none;
+}
+
+@keyframes heroModelIn {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.hero-model-tag {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #070709;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+
+.hero-model-tag:hover {
+  transform: translateY(-2px);
+}
+
 /* Catalog Filter Bar */
 .catalog-toolbar {
   display: flex;
@@ -1282,6 +1349,12 @@ button, input, select, textarea {
   .hero-logo-box {
     max-width: 280px;
     padding: 18px;
+  }
+  .hero-model-stage {
+    order: -1;
+  }
+  .hero-model-box {
+    max-width: 340px;
   }
   .products-grid {
     grid-template-columns: repeat(2, 1fr);

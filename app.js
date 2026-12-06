@@ -986,6 +986,15 @@
       renderProducts();
     });
 
+    const heroModelBox = document.querySelector(".hero-model-box");
+    if (heroModelBox) {
+      heroModelBox.style.cursor = "pointer";
+      heroModelBox.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        openProductModal("vinko-mxc1a2e0");
+      });
+    }
+
     document.getElementById("products-grid").addEventListener("click", function (e) {
       const cardImgBtn = e.target.closest("[data-card-img]");
       if (cardImgBtn) {
