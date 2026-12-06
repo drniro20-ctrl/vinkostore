@@ -517,6 +517,17 @@
           if (!existing) {
             current.push(defProd);
             changed++;
+          } else if (defProd.id === "vinko-hoodie-zip-marron") {
+            const curH = Array.isArray(existing.images) ? existing.images : [];
+            const hasHaloData =
+              curH.length < 2 ||
+              String(existing.image || "").indexOf("data:image/") === 0 ||
+              curH.some(function (u) { return String(u || "").indexOf("data:image/") === 0; });
+            if (hasHaloData) {
+              existing.image = "hoodie-marron-200.jpg?v=1";
+              existing.images = ["hoodie-marron-200.jpg?v=1", "hoodie-marron-back.jpg?v=1"];
+              changed++;
+            }
           } else if (defProd.id === "vinko-jogger-gris") {
             const curList = Array.isArray(existing.images) ? existing.images : [];
             const hasCorruptData =
@@ -916,18 +927,31 @@
           const cL = (cR + cG + cB) / 3;
 
           if (cL > 235) {
+            // Detect whether center garment is dark/colored vs light/white
+            let centerSum = 0, centerCnt = 0;
+            const x0 = (w * 0.35) | 0, x1 = (w * 0.65) | 0;
+            const y0 = (h * 0.3) | 0, y1 = (h * 0.65) | 0;
+            for (let cy = y0; cy < y1; cy += 3) {
+              for (let cx = x0; cx < x1; cx += 3) {
+                centerSum += lums[cy * w + cx];
+                centerCnt++;
+              }
+            }
+            const isDarkGarment = centerCnt > 0 && (centerSum / centerCnt) < 165;
+            const seedMinL = isDarkGarment ? 215 : 236;
+
             const ext = new Uint8Array(total);
             const q = new Int32Array(total);
             let head = 0, tail = 0;
             for (let x = 0; x < w; x++) {
-              if (lums[x] > 236) { ext[x] = 1; q[tail++] = x; }
+              if (lums[x] > seedMinL) { ext[x] = 1; q[tail++] = x; }
               const bot = (h - 1) * w + x;
-              if (lums[bot] > 236) { ext[bot] = 1; q[tail++] = bot; }
+              if (lums[bot] > seedMinL) { ext[bot] = 1; q[tail++] = bot; }
             }
             for (let y = 1; y < h - 1; y++) {
               const lft = y * w, rgt = y * w + w - 1;
-              if (lums[lft] > 236) { ext[lft] = 1; q[tail++] = lft; }
-              if (lums[rgt] > 236) { ext[rgt] = 1; q[tail++] = rgt; }
+              if (lums[lft] > seedMinL) { ext[lft] = 1; q[tail++] = lft; }
+              if (lums[rgt] > seedMinL) { ext[rgt] = 1; q[tail++] = rgt; }
             }
             const dx = [-1, 1, 0, 0];
             const dy = [0, 0, -1, 1];
@@ -943,19 +967,62 @@
                 const vL = lums[v];
                 const step = Math.abs(vL - uL);
                 const vp = v * 4;
-                const distBg = Math.abs(fd[vp] - cR) + Math.abs(fd[vp + 1] - cG) + Math.abs(fd[vp + 2] - cB);
-                if (vL >= 234 && distBg < 58 && step <= 5) {
-                  ext[v] = 1;
-                  q[tail++] = v;
+                const r = fd[vp], g = fd[vp + 1], b = fd[vp + 2];
+                const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+                if (isDarkGarment) {
+                  // Flood cleanly through neutral cast shadows on white studio paper
+                  if ((vL >= 210 && step <= 18) || (vL >= 152 && chroma < 22 && step <= 16)) {
+                    ext[v] = 1;
+                    q[tail++] = v;
+                  }
+                } else {
+                  const distBg = Math.abs(r - cR) + Math.abs(g - cG) + Math.abs(b - cB);
+                  if (vL >= 234 && distBg < 58 && step <= 5) {
+                    ext[v] = 1;
+                    q[tail++] = v;
+                  }
                 }
               }
             }
+
+            // For dark garments, erode 1px bright fringe & defringe 3px boundary
+            if (isDarkGarment) {
+              const erode = new Uint8Array(total);
+              for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                  const i = y * w + x;
+                  if (!ext[i] && lums[i] > 145 && (ext[i - 1] || ext[i + 1] || ext[i - w] || ext[i + w])) {
+                    erode[i] = 1;
+                  }
+                }
+              }
+              for (let i = 0; i < total; i++) {
+                if (erode[i]) ext[i] = 1;
+              }
+            }
+
             for (let i = 0; i < total; i++) {
               const p = i * 4;
               if (!ext[i]) {
-                bd[p] = fd[p]; bd[p + 1] = fd[p + 1]; bd[p + 2] = fd[p + 2];
+                let alpha = 1;
+                if (isDarkGarment && lums[i] > 135) {
+                  const x = i % w, y = (i / w) | 0;
+                  if (
+                    (x > 1 && ext[i - 1]) || (x + 2 < w && ext[i + 1]) ||
+                    (y > 1 && ext[i - w]) || (y + 2 < h && ext[i + w]) ||
+                    (x > 2 && ext[i - 2]) || (x + 3 < w && ext[i + 2])
+                  ) {
+                    alpha = Math.max(0, Math.min(1, (200 - lums[i]) / 65));
+                  }
+                }
+                bd[p] = (fd[p] * alpha + bd[p] * (1 - alpha)) | 0;
+                bd[p + 1] = (fd[p + 1] * alpha + bd[p + 1] * (1 - alpha)) | 0;
+                bd[p + 2] = (fd[p + 2] * alpha + bd[p + 2] * (1 - alpha)) | 0;
               } else if (lums[i] < 252) {
-                const sf = Math.max(0.72, Math.min(1, 0.72 + 0.28 * ((lums[i] - 234) / 18)));
+                // Multiply-style natural studio contact shadow (zero white halo!)
+                const minShadowL = isDarkGarment ? 152 : 234;
+                const spanL = 252 - minShadowL;
+                const sf = Math.max(0.58, Math.min(1, 0.58 + 0.42 * ((lums[i] - minShadowL) / spanL)));
                 bd[p] = (bd[p] * sf) | 0;
                 bd[p + 1] = (bd[p + 1] * sf) | 0;
                 bd[p + 2] = (bd[p + 2] * sf) | 0;

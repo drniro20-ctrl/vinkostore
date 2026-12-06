@@ -47,7 +47,11 @@
       inStock: true,
       sizes: ["S", "M", "L", "XL", "XXL"],
       colors: ["Marron Chocolat"],
-      image: "hoodie-marron-200.jpg?v=1"
+      image: "hoodie-marron-200.jpg?v=1",
+      images: [
+        "hoodie-marron-200.jpg?v=1",
+        "hoodie-marron-back.jpg?v=1"
+      ]
     },
     {
       id: "vinko-jogger-gris",
