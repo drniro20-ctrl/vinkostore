@@ -222,28 +222,32 @@
           </div>
 
           <form id="direct-cod-form" class="cod-direct-box">
-            <div class="cod-direct-header" data-i18n="codFormHeader">
-              عمّر غير معلوماتك هنا باش نرسلو ليك الطلب :
-            </div>
+            <div id="saved-cust-banner" style="display:none; background:rgba(34,197,94,0.09); border:1px solid rgba(34,197,94,0.38); border-radius:8px; padding:11px 12px; margin-bottom:12px;"></div>
 
-            <div class="form-field">
-              <label for="cod-name" data-i18n="lblName">الاسم الكامل *</label>
-              <input type="text" id="cod-name" class="form-input" required data-i18n-placeholder="phName" placeholder="السمية والكنية">
-            </div>
+            <div id="cod-fields-wrap">
+              <div class="cod-direct-header" data-i18n="codFormHeader">
+                عمّر غير معلوماتك هنا باش نرسلو ليك الطلب :
+              </div>
 
-            <div class="form-field">
-              <label for="cod-phone" data-i18n="lblPhone">رقم الهاتف *</label>
-              <input type="tel" id="cod-phone" class="form-input" dir="ltr" required data-i18n-placeholder="phPhone" placeholder="06XXXXXXXX / 07XXXXXXXX">
-            </div>
+              <div class="form-field">
+                <label for="cod-name" data-i18n="lblName">الاسم الكامل *</label>
+                <input type="text" id="cod-name" class="form-input" required data-i18n-placeholder="phName" placeholder="السمية والكنية">
+              </div>
 
-            <div class="form-field">
-              <label for="cod-city" data-i18n="lblCity">المدينة *</label>
-              <select id="cod-city" class="form-input" required></select>
-            </div>
+              <div class="form-field">
+                <label for="cod-phone" data-i18n="lblPhone">رقم الهاتف *</label>
+                <input type="tel" id="cod-phone" class="form-input" dir="ltr" required data-i18n-placeholder="phPhone" placeholder="06XXXXXXXX / 07XXXXXXXX">
+              </div>
 
-            <div class="form-field">
-              <label for="cod-address" data-i18n="lblAddress">العنوان الكامل / الحي *</label>
-              <input type="text" id="cod-address" class="form-input" required data-i18n-placeholder="phAddress" placeholder="الحي، الزنقة، رقم الدار...">
+              <div class="form-field">
+                <label for="cod-city" data-i18n="lblCity">المدينة *</label>
+                <select id="cod-city" class="form-input" required></select>
+              </div>
+
+              <div class="form-field">
+                <label for="cod-address" data-i18n="lblAddress">العنوان الكامل / الحي *</label>
+                <input type="text" id="cod-address" class="form-input" required data-i18n-placeholder="phAddress" placeholder="الحي، الزنقة، رقم الدار...">
+              </div>
             </div>
 
             <div class="order-summary-mini">
@@ -261,7 +265,7 @@
               </div>
             </div>
 
-            <button type="submit" class="btn btn-blade btn-block" data-i18n="btnSubmitCod">
+            <button type="submit" id="cod-submit-btn" class="btn btn-blade btn-block" data-i18n="btnSubmitCod">
               تأكيد الطلب الآن (الدفع عند الاستلام)
             </button>
           </form>
@@ -283,10 +287,13 @@
         <img src="v-emblem.png" alt="VINKO" style="height:56px; margin:0 auto 12px;">
         <div class="display-font" style="color:var(--steel-300); font-size:0.95rem; letter-spacing:0.12em; margin-bottom:8px;" id="success-order-ref">#VNK-000000</div>
         <h2 style="margin:0 0 10px; font-size:1.5rem; font-weight:900;" data-i18n="successTitle">تم تسجيل طلبك بنجاح !</h2>
-        <p style="color:var(--steel-400); max-width:480px; margin:0 auto 22px;" data-i18n="successDesc">
-          شكراً لثقتك في VINKO STORE. غادي نتصلو بيك قريباً لتأكيد المقاس والعنوان قبل إرسال الطلبية.
+        <p style="color:var(--steel-400); max-width:480px; margin:0 auto 16px;" id="success-sub-note">
+          معلومات التوصيل ديالك تسجلات! دابا تقدر ترجع للمتجر وتزيد أي بياسة خرى للسلة بضغطة وحدة بلا ما تعاود تكتب معلوماتك.
         </p>
-        <div style="background:var(--bg-surface); border:1px solid var(--border-steel); border-radius:12px; padding:18px; max-width:460px; margin:0 auto 18px;">
+        <button type="button" class="btn btn-blade" style="margin-bottom:18px; max-width:460px; width:100%;" id="success-back-btn">
+          🛍️ متابعة التسوق وإضافة منتج آخر بنفس المعلومات
+        </button>
+        <div style="background:var(--bg-surface); border:1px solid var(--border-steel); border-radius:12px; padding:18px; max-width:460px; margin:0 auto 12px;">
           <p style="margin:0 0 12px; font-size:0.86rem; font-weight:700;" data-i18n="successWaHint">
             بغيتي نأكدو الطلبية ديالك فالحين؟ صيفط ملخص الطلب بكليكة وحدة فـ WhatsApp :
           </p>
@@ -294,7 +301,6 @@
             تأكيد سريع عبر WhatsApp
           </a>
         </div>
-        <button type="button" class="btn btn-outline-blade" id="success-back-btn" data-i18n="successCloseBtn">العودة للمتجر</button>
       </div>
     </div>
   </div>
@@ -308,6 +314,7 @@
       <h2 style="margin:0 0 16px; font-size:1.25rem; font-weight:900;" data-i18n="cartTitle">سلة المشتريات — طلب سريع</h2>
 
       <div id="cart-items-container"></div>
+      <div id="cart-saved-cust-summary" style="display:none; margin-top:12px;"></div>
 
       <form id="cart-cod-form" style="display:none; margin-top:16px;" class="cod-direct-box">
         <div class="cod-direct-header" data-i18n="codFormHeader">عمّر غير معلوماتك هنا باش نرسلو ليك الطلب :</div>
@@ -351,6 +358,11 @@
         </button>
       </form>
     </div>
+  </div>
+
+  <div id="shop-toast" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:220; background:#ffffff; color:#070709; border-radius:999px; padding:10px 18px; font-weight:900; font-size:0.86rem; box-shadow:0 16px 40px rgba(0,0,0,0.85); align-items:center; gap:10px; max-width:92vw;">
+    <span id="shop-toast-txt"></span>
+    <button type="button" id="shop-toast-cart-btn" style="background:#070709; color:#ffffff; border:none; border-radius:999px; padding:5px 12px; font-size:0.78rem; font-weight:900; cursor:pointer; white-space:nowrap;">عرض السلة 🛍️</button>
   </div>
 
   <!-- =========================================================================

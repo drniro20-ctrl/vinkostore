@@ -12,6 +12,98 @@
   let selectedSize = "";
   let selectedColor = "";
   let selectedQty = 1;
+  let editingCustomerMode = false;
+  let editingCartCustomerMode = false;
+
+  function showShopToast(msg) {
+    const toast = document.getElementById("shop-toast");
+    const txt = document.getElementById("shop-toast-txt");
+    const cBtn = document.getElementById("shop-toast-cart-btn");
+    if (!toast || !txt) return;
+    txt.textContent = msg;
+    if (cBtn) {
+      cBtn.textContent = currentLang === "ar" ? "عرض السلة 🛍️" : "Voir panier 🛍️";
+    }
+    toast.style.display = "inline-flex";
+    clearTimeout(window._vinkoShopToastTimer);
+    window._vinkoShopToastTimer = setTimeout(function () {
+      toast.style.display = "none";
+    }, 4500);
+  }
+
+  function setFieldsRequired(ids, isReq) {
+    ids.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (isReq) el.setAttribute("required", "required");
+      else el.removeAttribute("required");
+    });
+  }
+
+  function syncModalSavedCustomerUI() {
+    const savedCust = Store.getSavedCustomer ? Store.getSavedCustomer() : null;
+    const banner = document.getElementById("saved-cust-banner");
+    const fieldsWrap = document.getElementById("cod-fields-wrap");
+    const submitBtn = document.getElementById("cod-submit-btn");
+    const addCartBtn = document.getElementById("add-to-cart-btn");
+    if (!banner || !fieldsWrap || !submitBtn) return;
+
+    if (savedCust) {
+      document.getElementById("cod-name").value = savedCust.name || "";
+      document.getElementById("cod-phone").value = savedCust.phone || "";
+      document.getElementById("cod-city").value = savedCust.city || "";
+      document.getElementById("cod-address").value = savedCust.address || "";
+    }
+
+    if (savedCust && !editingCustomerMode) {
+      fieldsWrap.style.display = "none";
+      setFieldsRequired(["cod-name", "cod-phone", "cod-city", "cod-address"], false);
+      banner.style.display = "block";
+      banner.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+        "  <div>" +
+        '    <div style="font-size:0.78rem; font-weight:900; color:#4ade80; margin-bottom:3px;">' +
+        (currentLang === "ar"
+          ? "✓ معلومات التوصيل ديالك مسجلة (بلا ما تعاود تكتبها) :"
+          : "✓ Vos coordonnées de livraison sont enregistrées :") +
+        "</div>" +
+        '    <div style="font-size:0.84rem; font-weight:800; color:#fff;">👤 ' +
+        escapeHtml(savedCust.name) +
+        " • 📞 " +
+        escapeHtml(savedCust.phone) +
+        "</div>" +
+        '    <div style="font-size:0.78rem; color:var(--steel-300);">🏙️ ' +
+        escapeHtml(savedCust.city) +
+        " — " +
+        escapeHtml(savedCust.address) +
+        "</div>" +
+        "  </div>" +
+        '  <button type="button" id="edit-saved-cust-btn" style="background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.25); border-radius:6px; padding:4px 9px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">' +
+        (currentLang === "ar" ? "✏️ تعديل" : "✏️ Modifier") +
+        "</button>" +
+        "</div>";
+
+      const editBtn = document.getElementById("edit-saved-cust-btn");
+      if (editBtn) {
+        editBtn.addEventListener("click", function () {
+          editingCustomerMode = true;
+          syncModalSavedCustomerUI();
+        });
+      }
+
+      if (addCartBtn) addCartBtn.style.display = "none";
+      submitBtn.textContent =
+        currentLang === "ar"
+          ? "➕ أضف للسلة مباشرة (بنفس معلوماتك)"
+          : "+ Ajouter directement au panier";
+    } else {
+      banner.style.display = "none";
+      fieldsWrap.style.display = "block";
+      setFieldsRequired(["cod-name", "cod-phone", "cod-city", "cod-address"], true);
+      if (addCartBtn) addCartBtn.style.display = "";
+      submitBtn.textContent = t("btnSubmitCod");
+    }
+  }
 
   function t(key) {
     const dict = Store.I18N[currentLang] || Store.I18N.ar;
@@ -453,6 +545,8 @@
       prod.oldPrice && prod.oldPrice > prod.price ? prod.oldPrice + " " + currency : "";
     document.getElementById("modal-prod-desc").textContent = getProdDesc(prod);
 
+    editingCustomerMode = false;
+    syncModalSavedCustomerUI();
     renderModalOptions();
     updateModalTotals();
 
@@ -515,18 +609,40 @@
     document.getElementById("qty-display").textContent = String(selectedQty);
   }
 
+  function getExistingCombinedStats() {
+    const ao = Store.getActiveOrder ? Store.getActiveOrder() : null;
+    const cart = Store.getCart();
+    let prevSub = 0;
+    let prevQty = 0;
+    if (ao && Array.isArray(ao.items)) {
+      ao.items.forEach(function (x) {
+        prevSub += Number(x.price || 0) * Number(x.qty || 1);
+        prevQty += Number(x.qty || 1);
+      });
+    }
+    cart.forEach(function (x) {
+      prevSub += Number(x.price || 0) * Number(x.qty || 1);
+      prevQty += Number(x.qty || 1);
+    });
+    return { prevSub: prevSub, prevQty: prevQty };
+  }
+
   function updateModalTotals() {
     if (!activeProduct) return;
     const cfg = Store.getConfig();
     const currency = cfg.currency || "DH";
     const sub = Number(activeProduct.price) * selectedQty;
-    const calc = Store.calcTotals(sub, selectedQty);
+    const savedCust = Store.getSavedCustomer ? Store.getSavedCustomer() : null;
+    const prev = savedCust ? getExistingCombinedStats() : { prevSub: 0, prevQty: 0 };
+    const calc = Store.calcTotals(sub + prev.prevSub, selectedQty + prev.prevQty);
+    const soloCalc = Store.calcTotals(sub, selectedQty);
 
-    document.getElementById("sum-subtotal").textContent = calc.subtotal + " " + currency;
+    document.getElementById("sum-subtotal").textContent = sub + " " + currency;
     document.getElementById("sum-shipping").textContent = calc.isFreeShipping
       ? t("sumFree")
-      : calc.shipping + " " + currency;
-    document.getElementById("sum-total").textContent = calc.total + " " + currency;
+      : soloCalc.shipping + " " + currency;
+    document.getElementById("sum-total").textContent =
+      (calc.isFreeShipping ? sub : soloCalc.total) + " " + currency;
   }
 
   function validatePhone(phone) {
@@ -572,14 +688,37 @@
     document.getElementById("modal-success-view").style.display = "block";
     document.getElementById("success-order-ref").textContent = "#" + savedOrder.id;
     document.getElementById("success-wa-confirm-link").href = waSummaryUrl;
-    if (!Store.getConfig().webhookUrl) {
-      window.open(waSummaryUrl, "_blank");
+    const subNote = document.getElementById("success-sub-note");
+    const backBtn = document.getElementById("success-back-btn");
+    if (subNote) {
+      subNote.textContent =
+        currentLang === "ar"
+          ? "معلومات التوصيل ديالك تسجلات! دابا تقدر ترجع للمتجر وتزيد أي بياسة خرى للسلة بضغطة وحدة بلا ما تعاود تكتب معلوماتك."
+          : "Vos coordonnées sont enregistrées ! Vous pouvez maintenant ajouter d'autres articles en 1 clic sans ressaisir vos infos.";
     }
+    if (backBtn) {
+      backBtn.textContent =
+        currentLang === "ar"
+          ? "🛍️ متابعة التسوق وإضافة منتج آخر بنفس المعلومات"
+          : "🛍️ Continuer & ajouter un autre article en 1 clic";
+    }
+    updateCartBadge();
+  }
+
+  function getBasketDisplayList() {
+    const ao = Store.getActiveOrder ? Store.getActiveOrder() : null;
+    const cart = Store.getCart();
+    if (ao && Array.isArray(ao.items) && ao.items.length > 0) {
+      return { mode: "active_order", items: ao.items, order: ao };
+    }
+    return { mode: "cart", items: cart, order: null };
   }
 
   function updateCartBadge() {
+    const ao = Store.getActiveOrder ? Store.getActiveOrder() : null;
     const cart = Store.getCart();
-    const count = cart.reduce(function (acc, it) {
+    const list = (ao && Array.isArray(ao.items) ? ao.items : []).concat(cart);
+    const count = list.reduce(function (acc, it) {
       return acc + (Number(it.qty) || 1);
     }, 0);
     const el = document.getElementById("cart-count");
@@ -587,26 +726,45 @@
   }
 
   function renderCartModal() {
-    const cart = Store.getCart();
+    const savedCust = Store.getSavedCustomer ? Store.getSavedCustomer() : null;
+    let cart = Store.getCart();
+    let ao = Store.getActiveOrder ? Store.getActiveOrder() : null;
+
+    // If customer has both an active order AND stray cart items, combine them seamlessly
+    if (ao && cart.length > 0) {
+      ao = Store.saveOrder({
+        source: "cart_merge",
+        customer: ao.customer,
+        items: cart
+      });
+      Store.saveCart([]);
+      cart = [];
+      updateCartBadge();
+    }
+
+    const items = ao && Array.isArray(ao.items) && ao.items.length > 0 ? ao.items : cart;
+    const isOrderMode = Boolean(ao && Array.isArray(ao.items) && ao.items.length > 0);
+
     const container = document.getElementById("cart-items-container");
+    const savedSummaryBox = document.getElementById("cart-saved-cust-summary");
     const form = document.getElementById("cart-cod-form");
     const cfg = Store.getConfig();
     const currency = cfg.currency || "DH";
 
-    if (cart.length === 0) {
+    if (items.length === 0) {
       container.innerHTML =
         '<div style="padding:28px 12px; text-align:center; color:var(--steel-400);">' +
         escapeHtml(t("cartEmpty")) +
         "</div>";
+      if (savedSummaryBox) savedSummaryBox.style.display = "none";
       form.style.display = "none";
       return;
     }
 
-    form.style.display = "block";
     let subtotal = 0;
     let totalQty = 0;
 
-    container.innerHTML = cart
+    container.innerHTML = items
       .map(function (it, idx) {
         subtotal += Number(it.price) * Number(it.qty);
         totalQty += Number(it.qty);
@@ -635,6 +793,8 @@
           "</strong>" +
           '    <button type="button" data-remove-cart="' +
           idx +
+          '" data-remove-mode="' +
+          (isOrderMode ? "order" : "cart") +
           '" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;">✕</button>' +
           "  </div>" +
           "</div>"
@@ -643,6 +803,133 @@
       .join("");
 
     const calc = Store.calcTotals(subtotal, totalQty);
+    const activeCust = (ao && ao.customer) || savedCust;
+
+    if (activeCust && !editingCartCustomerMode) {
+      // If cart items exist without activeOrder yet, auto-promote or let 1-click confirm!
+      form.style.display = "none";
+      if (savedSummaryBox) {
+        savedSummaryBox.style.display = "block";
+        const waOrderObj = ao || {
+          id: "PANIER",
+          items: items,
+          shipping: calc.shipping,
+          total: calc.total,
+          customer: activeCust
+        };
+        const waUrl = Store.buildWhatsAppUrl(formatOrderWhatsAppSummary(waOrderObj));
+        savedSummaryBox.innerHTML =
+          '<div style="background:rgba(34,197,94,0.09); border:1px solid rgba(34,197,94,0.38); border-radius:10px; padding:13px; margin-bottom:12px;">' +
+          '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+          "    <div>" +
+          '      <div style="font-size:0.8rem; font-weight:900; color:#4ade80; margin-bottom:4px;">' +
+          (isOrderMode
+            ? (currentLang === "ar"
+                ? "✅ طلبك مسجل (#" + escapeHtml(ao.id) + ") — جميع المنتجات غادي يتشحنو لهاد العنوان :"
+                : "✅ Commande enregistrée (#" + escapeHtml(ao.id) + ") — expédiée à :")
+            : (currentLang === "ar"
+                ? "📍 معلومات التوصيل المسجلة :"
+                : "📍 Coordonnées enregistrées :")) +
+          "</div>" +
+          '      <div style="font-weight:800; font-size:0.88rem; color:#fff;">👤 ' +
+          escapeHtml(activeCust.name) +
+          " • 📞 " +
+          escapeHtml(activeCust.phone) +
+          "</div>" +
+          '      <div style="font-size:0.8rem; color:var(--steel-300);">🏙️ ' +
+          escapeHtml(activeCust.city) +
+          " — " +
+          escapeHtml(activeCust.address) +
+          "</div>" +
+          "    </div>" +
+          '    <button type="button" id="edit-cart-cust-btn" style="background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.25); border-radius:6px; padding:4px 9px; font-size:0.74rem; font-weight:800; cursor:pointer;">' +
+          (currentLang === "ar" ? "✏️ تعديل" : "✏️ Modifier") +
+          "</button>" +
+          "  </div>" +
+          "</div>" +
+          '<div class="order-summary-mini">' +
+          '  <div class="summary-line"><span>' +
+          escapeHtml(t("sumSubtotal")) +
+          "</span><strong>" +
+          calc.subtotal +
+          " " +
+          escapeHtml(currency) +
+          "</strong></div>" +
+          '  <div class="summary-line"><span>' +
+          escapeHtml(t("sumShipping")) +
+          '</span><strong style="color:#4ade80;">' +
+          (calc.isFreeShipping ? escapeHtml(t("sumFree")) : calc.shipping + " " + escapeHtml(currency)) +
+          "</strong></div>" +
+          '  <div class="summary-line total"><span>' +
+          escapeHtml(t("sumTotal")) +
+          '</span><span class="display-font" style="font-size:1.18rem;">' +
+          calc.total +
+          " " +
+          escapeHtml(currency) +
+          "</span></div>" +
+          "</div>" +
+          (!isOrderMode
+            ? '<button type="button" id="one-tap-cart-confirm" class="btn btn-blade btn-block" style="margin-bottom:10px;">' +
+              (currentLang === "ar" ? "✅ تأكيد السلة مباشرة بنفس المعلومات" : "✅ Confirmer le panier en 1 clic") +
+              "</button>"
+            : "") +
+          '<button type="button" id="continue-shopping-cart-btn" class="btn ' +
+          (isOrderMode ? "btn-blade" : "btn-outline-blade") +
+          ' btn-block" style="margin-bottom:10px;">' +
+          (currentLang === "ar" ? "🛍️ + أضف منتج آخر للسلة بضغطة واحدة" : "🛍️ + Ajouter un autre article en 1 clic") +
+          "</button>" +
+          '<a href="' +
+          waUrl +
+          '" target="_blank" rel="noopener" class="btn btn-whatsapp btn-block">' +
+          (currentLang === "ar" ? "💬 إرسال ملخص السلة عبر WhatsApp" : "💬 Envoyer le récapitulatif sur WhatsApp") +
+          "</a>";
+
+        const editCBtn = document.getElementById("edit-cart-cust-btn");
+        if (editCBtn) {
+          editCBtn.addEventListener("click", function () {
+            editingCartCustomerMode = true;
+            renderCartModal();
+          });
+        }
+        const contBtn = document.getElementById("continue-shopping-cart-btn");
+        if (contBtn) {
+          contBtn.addEventListener("click", function () {
+            document.getElementById("cart-modal-backdrop").classList.remove("open");
+          });
+        }
+        const oneTapBtn = document.getElementById("one-tap-cart-confirm");
+        if (oneTapBtn) {
+          oneTapBtn.addEventListener("click", function () {
+            const s = Store.saveOrder({
+              source: "cart_cod",
+              customer: activeCust,
+              items: items,
+              subtotal: calc.subtotal,
+              shipping: calc.shipping,
+              total: calc.total
+            });
+            Store.saveCart([]);
+            updateCartBadge();
+            renderCartModal();
+            showShopToast(
+              currentLang === "ar"
+                ? "✅ تم تأكيد السلة (#" + s.id + ") !"
+                : "✅ Commande #" + s.id + " confirmée !"
+            );
+          });
+        }
+      }
+      return;
+    }
+
+    if (savedSummaryBox) savedSummaryBox.style.display = "none";
+    form.style.display = "block";
+    if (activeCust) {
+      document.getElementById("cart-cod-name").value = activeCust.name || "";
+      document.getElementById("cart-cod-phone").value = activeCust.phone || "";
+      document.getElementById("cart-cod-city").value = activeCust.city || "";
+      document.getElementById("cart-cod-address").value = activeCust.address || "";
+    }
     document.getElementById("cart-sum-subtotal").textContent = calc.subtotal + " " + currency;
     document.getElementById("cart-sum-shipping").textContent = calc.isFreeShipping
       ? t("sumFree")
@@ -1041,10 +1328,13 @@
       e.preventDefault();
       if (!activeProduct) return;
 
-      const name = document.getElementById("cod-name").value.trim();
-      const phone = document.getElementById("cod-phone").value.trim();
-      const city = document.getElementById("cod-city").value.trim();
-      const address = document.getElementById("cod-address").value.trim();
+      const existingSavedCust = Store.getSavedCustomer ? Store.getSavedCustomer() : null;
+      const wasInstantAdd = Boolean(existingSavedCust && !editingCustomerMode);
+
+      const name = wasInstantAdd ? existingSavedCust.name : document.getElementById("cod-name").value.trim();
+      const phone = wasInstantAdd ? existingSavedCust.phone : document.getElementById("cod-phone").value.trim();
+      const city = wasInstantAdd ? existingSavedCust.city : document.getElementById("cod-city").value.trim();
+      const address = wasInstantAdd ? existingSavedCust.address : document.getElementById("cod-address").value.trim();
 
       if (!validatePhone(phone)) {
         alert(
@@ -1055,30 +1345,67 @@
         return;
       }
 
-      const sub = Number(activeProduct.price) * selectedQty;
-      const calc = Store.calcTotals(sub, selectedQty);
+      const newItem = {
+        id: activeProduct.id,
+        title: getProdTitle(activeProduct),
+        size: selectedSize,
+        color: selectedColor,
+        qty: selectedQty,
+        price: Number(activeProduct.price),
+        image: activeProduct.image
+      };
+
+      const strayCart = Store.getCart();
+      const allItemsToSave = strayCart.concat([newItem]);
+      let sub = 0;
+      let qty = 0;
+      allItemsToSave.forEach(function (x) {
+        sub += Number(x.price) * Number(x.qty);
+        qty += Number(x.qty);
+      });
+      const calc = Store.calcTotals(sub, qty);
 
       const saved = Store.saveOrder({
         source: params.get("from") || "site_direct",
         customer: { name: name, phone: phone, city: city, address: address },
-        items: [
-          {
-            id: activeProduct.id,
-            title: getProdTitle(activeProduct),
-            size: selectedSize,
-            color: selectedColor,
-            qty: selectedQty,
-            price: Number(activeProduct.price)
-          }
-        ],
+        items: allItemsToSave,
         subtotal: calc.subtotal,
         shipping: calc.shipping,
         total: calc.total
       });
 
-      e.target.reset();
-      showOrderSuccess(saved);
+      if (strayCart.length > 0) Store.saveCart([]);
+      editingCustomerMode = false;
+      updateCartBadge();
+
+      if (wasInstantAdd) {
+        const totalItemsCount = (saved.items || []).reduce(function (a, b) {
+          return a + (Number(b.qty) || 1);
+        }, 0);
+        closeProductModal();
+        showShopToast(
+          currentLang === "ar"
+            ? "✅ تزادت فالسلة مع معلوماتك! (" +
+                totalItemsCount +
+                " قطع" +
+                (saved.shipping === 0 ? " • التوصيل فابور 🎁" : "") +
+                ")"
+            : "✅ Ajouté au panier (" + totalItemsCount + " art.) !"
+        );
+      } else {
+        showOrderSuccess(saved);
+      }
     });
+
+    const toastCartBtn = document.getElementById("shop-toast-cart-btn");
+    if (toastCartBtn) {
+      toastCartBtn.addEventListener("click", function () {
+        document.getElementById("shop-toast").style.display = "none";
+        editingCartCustomerMode = false;
+        renderCartModal();
+        document.getElementById("cart-modal-backdrop").classList.add("open");
+      });
+    }
 
     document.getElementById("modal-wa-order-btn").addEventListener("click", function () {
       if (!activeProduct) return;
@@ -1152,6 +1479,7 @@
     });
 
     document.getElementById("open-cart-btn").addEventListener("click", function () {
+      editingCartCustomerMode = false;
       renderCartModal();
       document.getElementById("cart-modal-backdrop").classList.add("open");
     });
@@ -1168,17 +1496,28 @@
       const rm = e.target.closest("[data-remove-cart]");
       if (!rm) return;
       const idx = Number(rm.getAttribute("data-remove-cart"));
-      const cart = Store.getCart();
-      cart.splice(idx, 1);
-      Store.saveCart(cart);
+      const mode = rm.getAttribute("data-remove-mode");
+      if (mode === "order" && Store.getActiveOrder && Store.updateActiveOrderItems) {
+        const ao = Store.getActiveOrder();
+        if (ao && Array.isArray(ao.items)) {
+          const next = ao.items.slice();
+          next.splice(idx, 1);
+          Store.updateActiveOrderItems(next);
+        }
+      } else {
+        const cart = Store.getCart();
+        cart.splice(idx, 1);
+        Store.saveCart(cart);
+      }
       updateCartBadge();
       renderCartModal();
     });
 
     document.getElementById("cart-cod-form").addEventListener("submit", function (e) {
       e.preventDefault();
+      const ao = Store.getActiveOrder ? Store.getActiveOrder() : null;
       const cart = Store.getCart();
-      if (cart.length === 0) return;
+      if (cart.length === 0 && (!ao || !ao.items || ao.items.length === 0)) return;
 
       const name = document.getElementById("cart-cod-name").value.trim();
       const phone = document.getElementById("cart-cod-phone").value.trim();
@@ -1190,6 +1529,21 @@
           currentLang === "ar"
             ? "مرجو إدخال رقم هاتف صحيح"
             : "Veuillez entrer un numéro de téléphone valide"
+        );
+        return;
+      }
+
+      if (ao && cart.length === 0 && Store.updateActiveOrderItems) {
+        Store.updateActiveOrderItems(ao.items, {
+          name: name,
+          phone: phone,
+          city: city,
+          address: address
+        });
+        editingCartCustomerMode = false;
+        renderCartModal();
+        showShopToast(
+          currentLang === "ar" ? "✅ تم تحديث معلومات التوصيل !" : "✅ Coordonnées mises à jour !"
         );
         return;
       }
@@ -1212,6 +1566,7 @@
       });
 
       Store.saveCart([]);
+      editingCartCustomerMode = false;
       updateCartBadge();
       e.target.reset();
       showOrderSuccess(saved);

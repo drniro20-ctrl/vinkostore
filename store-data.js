@@ -252,7 +252,9 @@
     PRODUCTS: "vinkostore_products_v1",
     ORDERS: "vinkostore_orders_v1",
     CART: "vinkostore_cart_v1",
-    LANG: "vinkostore_lang_v1"
+    LANG: "vinkostore_lang_v1",
+    CUSTOMER: "vinkostore_customer_v1",
+    ACTIVE_ORDER: "vinkostore_active_order_v1"
   };
 
   let cloudConfig = null;
@@ -334,21 +336,36 @@
     return safeParse(localStorage.getItem(STORAGE_KEYS.ORDERS), []);
   }
 
-  function saveOrder(payload) {
-    const orders = getOrders();
-    const orderId = "VNK-" + Math.floor(100000 + Math.random() * 900000);
-    const record = Object.assign(
-      {
-        id: orderId,
-        createdAt: new Date().toISOString(),
-        status: "nouveau"
-      },
-      payload
-    );
-    orders.unshift(record);
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+  function getSavedCustomer() {
+    const c = safeParse(localStorage.getItem(STORAGE_KEYS.CUSTOMER), null);
+    if (c && c.name && c.phone && c.city && c.address) return c;
+    return null;
+  }
 
-    // Save order to Vercel Cloud Admin Inbox
+  function saveCustomer(cust) {
+    if (!cust) return null;
+    const clean = {
+      name: String(cust.name || "").trim(),
+      phone: String(cust.phone || "").trim(),
+      city: String(cust.city || "").trim(),
+      address: String(cust.address || "").trim()
+    };
+    localStorage.setItem(STORAGE_KEYS.CUSTOMER, JSON.stringify(clean));
+    return clean;
+  }
+
+  function clearSavedCustomer() {
+    localStorage.removeItem(STORAGE_KEYS.CUSTOMER);
+    sessionStorage.removeItem(STORAGE_KEYS.ACTIVE_ORDER);
+  }
+
+  function getActiveOrder() {
+    const ao = safeParse(sessionStorage.getItem(STORAGE_KEYS.ACTIVE_ORDER), null);
+    if (ao && ao.id && Array.isArray(ao.items) && ao.customer) return ao;
+    return null;
+  }
+
+  function pushOrderToCloud(record) {
     try {
       fetch("/api/store", {
         method: "POST",
@@ -356,12 +373,6 @@
         body: JSON.stringify({ action: "create_order", order: record })
       }).catch(function () {});
     } catch (e) {}
-
-    trackPixel("Purchase", {
-      value: record.total || 0,
-      currency: "MAD",
-      content_name: (record.items || []).map(function (i) { return i.title; }).join(", ")
-    });
 
     const cfg = getConfig();
     if (cfg.webhookUrl && cfg.webhookUrl.trim().startsWith("http")) {
@@ -374,7 +385,111 @@
         }).catch(function () {});
       } catch (e) {}
     }
+  }
+
+  function mergeItemsList(existingItems, newItems) {
+    const merged = (existingItems || []).map(function (x) { return Object.assign({}, x); });
+    (newItems || []).forEach(function (ni) {
+      const match = merged.find(function (m) {
+        return m.id === ni.id && m.size === ni.size && m.color === ni.color;
+      });
+      if (match) {
+        match.qty = Number(match.qty || 1) + Number(ni.qty || 1);
+      } else {
+        merged.push(Object.assign({}, ni));
+      }
+    });
+    return merged;
+  }
+
+  function saveOrder(payload) {
+    const orders = getOrders();
+    if (payload && payload.customer) {
+      saveCustomer(payload.customer);
+    }
+
+    const existingActive = !payload.forceNew ? getActiveOrder() : null;
+    let record;
+
+    if (existingActive) {
+      const combinedItems = mergeItemsList(existingActive.items, payload.items || []);
+      let sub = 0;
+      let qty = 0;
+      combinedItems.forEach(function (it) {
+        sub += Number(it.price || 0) * Number(it.qty || 1);
+        qty += Number(it.qty || 1);
+      });
+      const calc = calcTotals(sub, qty);
+      record = Object.assign({}, existingActive, {
+        customer: payload.customer || existingActive.customer,
+        items: combinedItems,
+        subtotal: calc.subtotal,
+        shipping: calc.shipping,
+        total: calc.total,
+        updatedAt: new Date().toISOString()
+      });
+      const idx = orders.findIndex(function (o) { return o.id === record.id; });
+      if (idx !== -1) orders[idx] = record;
+      else orders.unshift(record);
+    } else {
+      const orderId = "VNK-" + Math.floor(100000 + Math.random() * 900000);
+      record = Object.assign(
+        {
+          id: orderId,
+          createdAt: new Date().toISOString(),
+          status: "nouveau"
+        },
+        payload
+      );
+      orders.unshift(record);
+    }
+
+    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+    sessionStorage.setItem(STORAGE_KEYS.ACTIVE_ORDER, JSON.stringify(record));
+    pushOrderToCloud(record);
+
+    trackPixel("Purchase", {
+      value: record.total || 0,
+      currency: "MAD",
+      content_name: (record.items || []).map(function (i) { return i.title; }).join(", ")
+    });
+
     return record;
+  }
+
+  function updateActiveOrderItems(newItems, customerOverride) {
+    const ao = getActiveOrder();
+    if (!ao) return null;
+    const cleanItems = (newItems || []).filter(Boolean);
+    let sub = 0;
+    let qty = 0;
+    cleanItems.forEach(function (it) {
+      sub += Number(it.price || 0) * Number(it.qty || 1);
+      qty += Number(it.qty || 1);
+    });
+    const calc = calcTotals(sub, qty);
+    const updated = Object.assign({}, ao, {
+      customer: customerOverride ? saveCustomer(customerOverride) : ao.customer,
+      items: cleanItems,
+      subtotal: calc.subtotal,
+      shipping: calc.shipping,
+      total: calc.total,
+      updatedAt: new Date().toISOString()
+    });
+
+    const orders = getOrders();
+    const idx = orders.findIndex(function (o) { return o.id === updated.id; });
+    if (cleanItems.length === 0) {
+      if (idx !== -1) orders.splice(idx, 1);
+      sessionStorage.removeItem(STORAGE_KEYS.ACTIVE_ORDER);
+    } else {
+      if (idx !== -1) orders[idx] = updated;
+      else orders.unshift(updated);
+      sessionStorage.setItem(STORAGE_KEYS.ACTIVE_ORDER, JSON.stringify(updated));
+    }
+    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+    pushOrderToCloud(updated);
+    return cleanItems.length === 0 ? null : updated;
   }
 
   function deleteOrder(orderId) {
@@ -485,6 +600,11 @@
     calcTotals: calcTotals,
     initMetaPixel: initMetaPixel,
     trackPixel: trackPixel,
-    syncFromCloud: syncFromCloud
+    syncFromCloud: syncFromCloud,
+    getSavedCustomer: getSavedCustomer,
+    saveCustomer: saveCustomer,
+    clearSavedCustomer: clearSavedCustomer,
+    getActiveOrder: getActiveOrder,
+    updateActiveOrderItems: updateActiveOrderItems
   };
 })();
