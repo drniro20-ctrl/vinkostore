@@ -10,7 +10,7 @@
     instagramUrl: "https://instagram.com/vinkostore",
     tiktokUrl: "https://tiktok.com/@vinkostore",
     currency: "DH",
-    shippingFee: 35,
+    shippingFee: 20,
     freeShippingMin: 450,
     freeShippingMinQty: 2,
     metaPixelId: "",
@@ -423,7 +423,7 @@
     const isFree =
       subtotal >= Number(cfg.freeShippingMin || 450) ||
       totalQty >= Number(cfg.freeShippingMinQty || 2);
-    const shipping = subtotal > 0 ? (isFree ? 0 : Number(cfg.shippingFee || 35)) : 0;
+    const shipping = subtotal > 0 ? (isFree ? 0 : Number(cfg.shippingFee != null ? cfg.shippingFee : 20)) : 0;
     return {
       subtotal: subtotal,
       shipping: shipping,
