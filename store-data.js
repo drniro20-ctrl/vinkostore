@@ -50,6 +50,25 @@
       image: "hoodie-marron-200.jpg?v=1"
     },
     {
+      id: "vinko-jogger-gris",
+      cat: "pants",
+      title_ar: "سروال أوفرسايز VINKO Wide-Leg — رمادي فاتح (Gris Chiné)",
+      title_fr: "Jogger Oversize Wide-Leg — Gris Chiné Clair",
+      desc_ar: "سروال قطن ثقيل مريح بفصالة واسعة (Wide-Leg)، جياب جانبية وجيب خلفي، مع خيوط تعديل (Stoppers) أسفل الرجلين.",
+      desc_fr: "Pantalon jogging molleton épais coupe droite large, poches latérales + poche arrière plaquée, cordons stoppeurs réglables aux chevilles.",
+      price: 200,
+      oldPrice: 280,
+      badge: "NEW DROP",
+      inStock: true,
+      sizes: ["S", "M", "L", "XL", "XXL"],
+      colors: ["Gris Chiné"],
+      image: "jogger-gris-front.jpg?v=1",
+      images: [
+        "jogger-gris-front.jpg?v=1",
+        "jogger-gris-back.jpg?v=1"
+      ]
+    },
+    {
       id: "vinko-tee-washed",
       cat: "tshirts",
       title_ar: "تيشورت مغسول ثقيل VINKO Norse V — رمادي داكن",

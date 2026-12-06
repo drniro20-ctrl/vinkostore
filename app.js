@@ -152,6 +152,33 @@
             escapeHtml(t("soldOutBtn")) +
             "</button>";
 
+        const galleryList = Array.isArray(p.images) && p.images.length > 1 ? p.images : [];
+        const cardAnglesHtml = galleryList.length > 1
+          ? '<div style="position:absolute; bottom:8px; left:8px; right:8px; display:flex; justify-content:center; gap:6px; z-index:3;">' +
+            galleryList
+              .map(function (imgUrl, idx) {
+                const lbl = idx === 0
+                  ? (currentLang === "ar" ? "الأمام" : "Avant")
+                  : idx === 1
+                  ? (currentLang === "ar" ? "الخلف" : "Dos")
+                  : String(idx + 1);
+                const activeStyle = idx === 0
+                  ? "background:#ffffff; color:#070709; border:1px solid #ffffff;"
+                  : "background:rgba(7,7,9,0.82); color:#e4e4e7; border:1px solid rgba(255,255,255,0.28);";
+                return (
+                  '<button type="button" data-card-img="' +
+                  escapeHtml(imgUrl) +
+                  '" style="' +
+                  activeStyle +
+                  ' padding:3px 10px; border-radius:999px; font-size:0.7rem; font-weight:800; cursor:pointer; backdrop-filter:blur(6px);">' +
+                  lbl +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div>"
+          : "";
+
         return (
           '<article class="product-card">' +
           '  <div class="product-media" data-open-prod="' +
@@ -166,6 +193,7 @@
           badgeLeft +
           badgeRight +
           "</div>" +
+          cardAnglesHtml +
           "  </div>" +
           '  <div class="product-body">' +
           '    <div class="product-cat">' +
@@ -216,7 +244,58 @@
     document.getElementById("modal-order-view").style.display = "";
     document.getElementById("modal-success-view").style.display = "none";
 
-    document.getElementById("modal-prod-img").src = prod.image || "favicon.svg";
+    const modalImgEl = document.getElementById("modal-prod-img");
+    modalImgEl.src = prod.image || "favicon.svg";
+
+    let thumbsEl = document.getElementById("modal-gallery-thumbs");
+    if (!thumbsEl) {
+      thumbsEl = document.createElement("div");
+      thumbsEl.id = "modal-gallery-thumbs";
+      thumbsEl.style.cssText = "display:none; gap:8px; margin:8px 0 10px; flex-wrap:wrap;";
+      modalImgEl.insertAdjacentElement("afterend", thumbsEl);
+      thumbsEl.addEventListener("click", function (ev) {
+        const btn = ev.target.closest("[data-modal-img]");
+        if (!btn) return;
+        const src = btn.getAttribute("data-modal-img");
+        modalImgEl.src = src;
+        thumbsEl.querySelectorAll("[data-modal-img]").forEach(function (b) {
+          b.style.borderColor = b === btn ? "#ffffff" : "rgba(255,255,255,0.18)";
+          b.style.opacity = b === btn ? "1" : "0.65";
+        });
+      });
+    }
+    if (Array.isArray(prod.images) && prod.images.length > 1) {
+      thumbsEl.style.display = "flex";
+      thumbsEl.innerHTML = prod.images
+        .map(function (u, i) {
+          const label = i === 0
+            ? (currentLang === "ar" ? "الأمام" : "Avant")
+            : i === 1
+            ? (currentLang === "ar" ? "الخلف" : "Dos")
+            : "#" + (i + 1);
+          const bdr = i === 0 ? "#ffffff" : "rgba(255,255,255,0.18)";
+          const op = i === 0 ? "1" : "0.65";
+          return (
+            '<button type="button" data-modal-img="' +
+            escapeHtml(u) +
+            '" style="display:inline-flex; align-items:center; gap:6px; background:#0d0d11; color:#fff; border:2px solid ' +
+            bdr +
+            "; opacity:" +
+            op +
+            '; border-radius:8px; padding:4px 10px 4px 6px; cursor:pointer; font-size:0.76rem; font-weight:800;">' +
+            '<img src="' +
+            escapeHtml(u) +
+            '" alt="" style="width:32px; height:40px; object-fit:cover; border-radius:4px;">' +
+            "<span>" +
+            label +
+            "</span></button>"
+          );
+        })
+        .join("");
+    } else {
+      thumbsEl.style.display = "none";
+      thumbsEl.innerHTML = "";
+    }
     document.getElementById("modal-prod-cat").textContent = prod.cat || "";
     document.getElementById("modal-prod-title").textContent = getProdTitle(prod);
     document.getElementById("modal-prod-price").textContent = prod.price + " " + currency;
@@ -471,6 +550,28 @@
     });
 
     document.getElementById("products-grid").addEventListener("click", function (e) {
+      const cardImgBtn = e.target.closest("[data-card-img]");
+      if (cardImgBtn) {
+        e.stopPropagation();
+        const mediaWrap = cardImgBtn.closest(".product-media");
+        if (mediaWrap) {
+          const imgEl = mediaWrap.querySelector("img");
+          if (imgEl) imgEl.src = cardImgBtn.getAttribute("data-card-img");
+          mediaWrap.querySelectorAll("[data-card-img]").forEach(function (b) {
+            if (b === cardImgBtn) {
+              b.style.background = "#ffffff";
+              b.style.color = "#070709";
+              b.style.borderColor = "#ffffff";
+            } else {
+              b.style.background = "rgba(7,7,9,0.82)";
+              b.style.color = "#e4e4e7";
+              b.style.borderColor = "rgba(255,255,255,0.28)";
+            }
+          });
+        }
+        return;
+      }
+
       const waBtn = e.target.closest("[data-wa-prod]");
       if (waBtn) {
         const pid = waBtn.getAttribute("data-wa-prod");
