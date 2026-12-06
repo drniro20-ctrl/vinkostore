@@ -67,6 +67,25 @@
         "jogger-gris-front.jpg?v=1",
         "jogger-gris-back.jpg?v=2"
       ]
+    },
+    {
+      id: "vinko-jogger-marron",
+      cat: "pants",
+      title_ar: "سروال أوفرسايز VINKO Wide-Leg — بني داكن (Chocolat)",
+      title_fr: "Jogger Oversize Wide-Leg — Marron Chocolat",
+      desc_ar: "سروال قطن ثقيل مريح بفصالة واسعة (Wide-Leg)، جياب جانبية وجيب خلفي، مع خيوط تعديل (Stoppers) أسفل الرجلين.",
+      desc_fr: "Pantalon jogging molleton épais coupe droite large, poches latérales + poche arrière plaquée, cordons stoppeurs réglables aux chevilles.",
+      price: 200,
+      oldPrice: 280,
+      badge: "NEW DROP",
+      inStock: true,
+      sizes: ["S", "M", "L", "XL", "XXL"],
+      colors: ["Marron Chocolat"],
+      image: "jogger-marron-front.jpg?v=1",
+      images: [
+        "jogger-marron-front.jpg?v=1",
+        "jogger-marron-back.jpg?v=1"
+      ]
     }
   ];
 
