@@ -39,8 +39,10 @@
       if (el) el.href = waUrl;
     });
 
-    const igLink = document.getElementById("ig-page-link");
-    if (igLink) igLink.href = cfg.instagramUrl || "https://instagram.com";
+    ["ig-page-link", "header-ig-link", "footer-ig-link"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.href = cfg.instagramUrl || "https://instagram.com";
+    });
     const igHandle = document.getElementById("ig-handle-display");
     if (igHandle) igHandle.textContent = cfg.instagramHandle || "@vinkostore";
   }
