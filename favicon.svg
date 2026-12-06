@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#141416"/>
+  <rect x="2" y="2" width="60" height="60" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5"/>
+  <!-- Stylized VINKO Dragon-Blade V Monogram -->
+  <path d="M15 14 L23 11 L21 18 L27 16 L23 23 L31 44 L45 12 L50 19 L31 55 L27 47 L16 20 Z" fill="#ffffff"/>
+  <path d="M45 15 L48 19 L32 50 L31 45 Z" fill="#141416" opacity="0.55"/>
+</svg>

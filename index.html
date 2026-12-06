@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>VINKO STORE | Luxury Streetwear Maroc — الدفع عند الاستلام</title>
+  <meta name="description" content="VINKO STORE — ملابس ستريت وير حصرية في المغرب. اختر مقاسك وأدخل معلوماتك فقط، التوصيل لجميع المدن والدفع عند الاستلام أو عبر WhatsApp.">
+  <meta property="og:title" content="VINKO STORE — Luxury Streetwear Maroc">
+  <meta property="og:description" content="كاليطي عالية، ستايل VINKO الأسود والأبيض، الخلاص عند الاستلام أو عبر WhatsApp !">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Stark-White Blade Marquee -->
+  <div class="marquee-bar">
+    <div class="marquee-track">
+      <span class="marquee-item"><span data-i18n="marquee1">VINKO STORE — التوصيل السريع لجميع مدن المغرب 24h/48h</span> <span class="marquee-sep">✦</span></span>
+      <span class="marquee-item"><span data-i18n="marquee2">الخلاص عند الاستلام حتى تشد سلعتك فيدك (COD)</span> <span class="marquee-sep">✦</span></span>
+      <span class="marquee-item"><span data-i18n="marquee3">شري 2 بياسات = التوصيل فابور لباب الدار</span> <span class="marquee-sep">✦</span></span>
+      <span class="marquee-item"><span data-i18n="marquee4">جودة عالية وإمكانية تبديل الطاي مضمونة</span> <span class="marquee-sep">✦</span></span>
+      <span class="marquee-item"><span data-i18n="marquee1">VINKO STORE — التوصيل السريع لجميع مدن المغرب 24h/48h</span> <span class="marquee-sep">✦</span></span>
+      <span class="marquee-item"><span data-i18n="marquee2">الخلاص عند الاستلام حتى تشد سلعتك فيدك (COD)</span> <span class="marquee-sep">✦</span></span>
+      <span class="marquee-item"><span data-i18n="marquee3">شري 2 بياسات = التوصيل فابور لباب الدار</span> <span class="marquee-sep">✦</span></span>
+      <span class="marquee-item"><span data-i18n="marquee4">جودة عالية وإمكانية تبديل الطاي مضمونة</span> <span class="marquee-sep">✦</span></span>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrap" aria-label="VINKO STORE">
+        <img src="logo-transparent.png" alt="VINKO STORE" class="brand-logo-header">
+      </a>
+
+      <div class="header-actions">
+        <a href="insta.html" class="pill-btn" title="Instagram Ads Choice Page">
+          <span>📸</span>
+          <span class="hide-xs" data-i18n="navInstaChoice">بوابة إعلانات Instagram</span>
+        </a>
+
+        <button type="button" class="pill-btn" id="open-cart-btn">
+          <span>🛍️</span>
+          <span class="hide-xs" data-i18n="navCart">السلة</span>
+          <span class="cart-badge" id="cart-count">0</span>
+        </button>
+
+        <button type="button" class="lang-toggle" id="lang-toggle-btn">FR</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Instagram Ad Arrival Banner -->
+  <div class="container" id="ad-visitor-banner" style="display:none; margin-top:14px;">
+    <div style="background:var(--bg-surface); border:1px solid var(--border-bright); border-radius:8px; padding:11px 16px; font-size:0.88rem; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <span data-i18n="adWelcomeBanner">مرحباً بك من Instagram ! يمكنك الطلب مباشرة بملء معلوماتك أو التواصل معنا عبر WhatsApp.</span>
+      <button type="button" onclick="this.parentElement.parentElement.style.display='none'" style="background:none;border:none;color:#fff;cursor:pointer;font-size:1rem;">✕</button>
+    </div>
+  </div>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-frame">
+        <img src="v-emblem.png" alt="" class="hero-watermark">
+
+        <div class="hero-copy">
+          <div class="hero-kicker" data-i18n="heroKicker">VINKO EXCLUSIVE DROP • MOROCCO</div>
+          <h1 class="hero-title">
+            <span data-i18n="heroTitle1">هيبة، أناقة، وجودة</span>
+            <span class="display-font" style="display:block; font-size:1.15em; letter-spacing:0.06em; margin-top:2px;">VINKO <span style="font-weight:400; letter-spacing:0.25em; font-size:0.55em; opacity:0.85;">STORE</span></span>
+          </h1>
+          <p class="hero-sub" data-i18n="heroSub">
+            مجموعة ستريت وير حصرية بستايل VINKO الأسود والأبيض. بلا حساب وبلا تعقيد: ختار الطاي، دخل غير معلوماتك الشخصية للتوصيل، أو اطلب مباشرة عبر WhatsApp.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#catalog-section" class="btn btn-blade" data-i18n="heroBtnShop">اكتشف الكوليكسيون</a>
+            <a href="#" id="hero-wa-btn" target="_blank" rel="noopener" class="btn btn-whatsapp" data-i18n="heroBtnWa">اطلب عبر WhatsApp</a>
+          </div>
+          <div class="hero-trust">
+            <span data-i18n="trust1">✓ الدفع عند الاستلام</span>
+            <span data-i18n="trust2">✓ توصيل 24 - 48 ساعة</span>
+            <span data-i18n="trust3">✓ تبديل المقاس مجاني</span>
+          </div>
+        </div>
+
+        <div class="hero-logo-stage">
+          <div class="hero-logo-box">
+            <img src="logo-transparent.png" alt="VINKO STORE Dragon Blade Logo">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Catalog Section -->
+  <main class="container" id="catalog-section">
+    <div class="catalog-toolbar">
+      <div class="category-tabs" id="category-tabs">
+        <button type="button" class="cat-btn active" data-cat="all" data-i18n="catAll">الكل</button>
+        <button type="button" class="cat-btn" data-cat="hoodies" data-i18n="catHoodies">هوديز (Hoodies)</button>
+        <button type="button" class="cat-btn" data-cat="ensembles" data-i18n="catEnsembles">أونسومبل (Ensembles)</button>
+        <button type="button" class="cat-btn" data-cat="tshirts" data-i18n="catTshirts">تيشورتات (T-Shirts)</button>
+        <button type="button" class="cat-btn" data-cat="pants" data-i18n="catPants">سراول (Cargo)</button>
+        <button type="button" class="cat-btn" data-cat="jackets" data-i18n="catJackets">جاكيطات (Jackets)</button>
+        <button type="button" class="cat-btn" data-cat="accessoires" data-i18n="catAcc">أكسيسوارات</button>
+      </div>
+
+      <div class="search-box">
+        <input type="search" id="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث عن موديل (هودي، كارغو، جاكيط)...">
+      </div>
+    </div>
+
+    <!-- Products Grid -->
+    <div class="products-grid" id="products-grid"></div>
+
+    <!-- Store Guarantees -->
+    <section class="perks-grid">
+      <div class="perk-box">
+        <div class="perk-icon">⚡</div>
+        <h3 class="perk-title" data-i18n="perk1Title">طلب فـ 30 ثانية</h3>
+        <p class="perk-desc" data-i18n="perk1Desc">بلا حساب وبلا بطاقة بنكية — غير السمية والنمرة والمدينة</p>
+      </div>
+      <div class="perk-box">
+        <div class="perk-icon">💵</div>
+        <h3 class="perk-title" data-i18n="perk2Title">الخلاص عند الاستلام</h3>
+        <p class="perk-desc" data-i18n="perk2Desc">ما تخلص حتى توصلك الكوموند لباب الدار</p>
+      </div>
+      <div class="perk-box">
+        <div class="perk-icon">🚚</div>
+        <h3 class="perk-title" data-i18n="perk3Title">توصيل لكل المغرب</h3>
+        <p class="perk-desc" data-i18n="perk3Desc">إرسال سريع لجميع المدن المغربية فـ 24-48 ساعة</p>
+      </div>
+      <div class="perk-box">
+        <div class="perk-icon">🛡️</div>
+        <h3 class="perk-title" data-i18n="perk4Title">تواصل مباشر</h3>
+        <p class="perk-desc" data-i18n="perk4Desc">فريق VINKO رهن الإشارة فـ WhatsApp و Instagram</p>
+      </div>
+    </section>
+
+    <!-- Instagram Page Connect Banner -->
+    <section class="ig-banner">
+      <div>
+        <div class="store-spaced" style="font-size:0.75rem; color:var(--steel-400); margin-bottom:6px;" id="ig-handle-display">@vinkostore</div>
+        <h2 style="margin:0 0 6px; font-size:1.38rem; font-weight:900;" data-i18n="igBannerTitle">تابع VINKO STORE على Instagram</h2>
+        <p style="margin:0; color:var(--steel-400); font-size:0.92rem;" data-i18n="igBannerSub">شوف الفيديوهات الحقيقية للسلعة، الستوريات اليومية، والدروبات الجداد قبل كلشي.</p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <a href="https://instagram.com" id="ig-page-link" target="_blank" rel="noopener" class="btn btn-blade" data-i18n="igBannerBtn">صفحتنا على Instagram</a>
+        <a href="insta.html" class="btn btn-outline-blade" data-i18n="igGatewayBtn">معاينة صفحة إعلانات Instagram</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <img src="v-emblem.png" alt="VINKO" style="height:36px; width:auto;">
+        <div>
+          <div class="display-font" style="color:#fff; font-size:1rem; letter-spacing:0.12em;">VINKO STORE</div>
+          <div data-i18n="footerRights">جميع الحقوق محفوظة © VINKO STORE — المغرب</div>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="#catalog-section">Collection</a>
+        <a href="insta.html">Instagram Portal</a>
+        <a href="#" id="footer-wa-link" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="admin.html" style="color:var(--steel-600);">⚙️ Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp -->
+  <a href="#" id="floating-wa-btn" target="_blank" rel="noopener" class="floating-wa">
+    <span>💬</span>
+    <span data-i18n="floatingWa">WhatsApp</span>
+  </a>
+
+  <!-- =========================================================================
+       QUICK COD ORDER MODAL (Direct Info Entry + WhatsApp Option)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="product-modal-backdrop">
+    <div class="cod-modal" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" id="close-product-modal" aria-label="Close">✕</button>
+
+      <div id="modal-order-view" class="cod-modal-grid">
+        <div class="cod-product-side">
+          <img id="modal-prod-img" src="" alt="">
+          <div>
+            <div class="product-cat" id="modal-prod-cat"></div>
+            <h2 style="margin:0 0 6px; font-size:1.18rem; font-weight:900;" id="modal-prod-title"></h2>
+            <div style="display:flex; align-items:baseline; gap:10px; margin-bottom:8px;">
+              <span class="price-now" id="modal-prod-price"></span>
+              <span class="price-old" id="modal-prod-oldprice"></span>
+            </div>
+            <p style="margin:0; font-size:0.84rem; color:var(--steel-400);" id="modal-prod-desc"></p>
+          </div>
+        </div>
+
+        <div class="cod-form-side">
+          <div>
+            <span class="selector-label" data-i18n="modalSizeLabel">اختر المقاس (Taille) :</span>
+            <div class="option-pills" id="modal-sizes-wrap"></div>
+          </div>
+
+          <div id="modal-colors-block">
+            <span class="selector-label" data-i18n="modalColorLabel">اللون (Couleur) :</span>
+            <div class="option-pills" id="modal-colors-wrap"></div>
+          </div>
+
+          <div>
+            <span class="selector-label" data-i18n="modalQtyLabel">الكمية (2 قطع = توصيل مجاني) :</span>
+            <div class="qty-row">
+              <button type="button" class="qty-btn" id="qty-minus">−</button>
+              <span class="qty-val" id="qty-display">1</span>
+              <button type="button" class="qty-btn" id="qty-plus">+</button>
+            </div>
+          </div>
+
+          <form id="direct-cod-form" class="cod-direct-box">
+            <div class="cod-direct-header" data-i18n="codFormHeader">
+              عمّر غير معلوماتك هنا باش نرسلو ليك الطلب :
+            </div>
+
+            <div class="form-field">
+              <label for="cod-name" data-i18n="lblName">الاسم الكامل *</label>
+              <input type="text" id="cod-name" class="form-input" required data-i18n-placeholder="phName" placeholder="السمية والكنية">
+            </div>
+
+            <div class="form-field">
+              <label for="cod-phone" data-i18n="lblPhone">رقم الهاتف *</label>
+              <input type="tel" id="cod-phone" class="form-input" dir="ltr" required data-i18n-placeholder="phPhone" placeholder="06XXXXXXXX / 07XXXXXXXX">
+            </div>
+
+            <div class="form-field">
+              <label for="cod-city" data-i18n="lblCity">المدينة *</label>
+              <select id="cod-city" class="form-input" required></select>
+            </div>
+
+            <div class="form-field">
+              <label for="cod-address" data-i18n="lblAddress">العنوان الكامل / الحي *</label>
+              <input type="text" id="cod-address" class="form-input" required data-i18n-placeholder="phAddress" placeholder="الحي، الزنقة، رقم الدار...">
+            </div>
+
+            <div class="order-summary-mini">
+              <div class="summary-line">
+                <span data-i18n="sumSubtotal">ثمن المنتج :</span>
+                <strong id="sum-subtotal">0 DH</strong>
+              </div>
+              <div class="summary-line">
+                <span data-i18n="sumShipping">التوصيل :</span>
+                <strong id="sum-shipping" style="color:#fff;">35 DH</strong>
+              </div>
+              <div class="summary-line total">
+                <span data-i18n="sumTotal">المجموع عند الاستلام :</span>
+                <span class="display-font" style="font-size:1.18rem;" id="sum-total">0 DH</span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-blade btn-block" data-i18n="btnSubmitCod">
+              تأكيد الطلب الآن (الدفع عند الاستلام)
+            </button>
+          </form>
+
+          <button type="button" id="add-to-cart-btn" class="btn btn-outline-blade btn-block" style="font-size:0.84rem; padding:9px;" data-i18n="btnAddToCart">
+            + أضف للسلة وتابع التسوق
+          </button>
+
+          <div class="or-divider" data-i18n="orText">أو اطلب عبر واتساب</div>
+
+          <button type="button" id="modal-wa-order-btn" class="btn btn-whatsapp btn-block" data-i18n="btnOrderWaModal">
+            اطلب هذا الموديل عبر WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <!-- Order Success View -->
+      <div id="modal-success-view" style="display:none; padding:40px 24px; text-align:center;">
+        <img src="v-emblem.png" alt="VINKO" style="height:56px; margin:0 auto 12px;">
+        <div class="display-font" style="color:var(--steel-300); font-size:0.95rem; letter-spacing:0.12em; margin-bottom:8px;" id="success-order-ref">#VNK-000000</div>
+        <h2 style="margin:0 0 10px; font-size:1.5rem; font-weight:900;" data-i18n="successTitle">تم تسجيل طلبك بنجاح !</h2>
+        <p style="color:var(--steel-400); max-width:480px; margin:0 auto 22px;" data-i18n="successDesc">
+          شكراً لثقتك في VINKO STORE. غادي نتصلو بيك قريباً لتأكيد المقاس والعنوان قبل إرسال الطلبية.
+        </p>
+        <div style="background:var(--bg-surface); border:1px solid var(--border-steel); border-radius:12px; padding:18px; max-width:460px; margin:0 auto 18px;">
+          <p style="margin:0 0 12px; font-size:0.86rem; font-weight:700;" data-i18n="successWaHint">
+            بغيتي نأكدو الطلبية ديالك فالحين؟ صيفط ملخص الطلب بكليكة وحدة فـ WhatsApp :
+          </p>
+          <a href="#" id="success-wa-confirm-link" target="_blank" rel="noopener" class="btn btn-whatsapp btn-block" data-i18n="successWaBtn">
+            تأكيد سريع عبر WhatsApp
+          </a>
+        </div>
+        <button type="button" class="btn btn-outline-blade" id="success-back-btn" data-i18n="successCloseBtn">العودة للمتجر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MULTI-ITEM CART MODAL
+       ========================================================================= -->
+  <div class="modal-backdrop" id="cart-modal-backdrop">
+    <div class="cod-modal" style="max-width:580px; padding:24px;">
+      <button type="button" class="modal-close" id="close-cart-modal">✕</button>
+      <h2 style="margin:0 0 16px; font-size:1.25rem; font-weight:900;" data-i18n="cartTitle">سلة المشتريات — طلب سريع</h2>
+
+      <div id="cart-items-container"></div>
+
+      <form id="cart-cod-form" style="display:none; margin-top:16px;" class="cod-direct-box">
+        <div class="cod-direct-header" data-i18n="codFormHeader">عمّر غير معلوماتك هنا باش نرسلو ليك الطلب :</div>
+        <div class="form-field">
+          <label data-i18n="lblName">الاسم الكامل *</label>
+          <input type="text" id="cart-cod-name" class="form-input" required data-i18n-placeholder="phName">
+        </div>
+        <div class="form-field">
+          <label data-i18n="lblPhone">رقم الهاتف *</label>
+          <input type="tel" id="cart-cod-phone" class="form-input" dir="ltr" required data-i18n-placeholder="phPhone">
+        </div>
+        <div class="form-field">
+          <label data-i18n="lblCity">المدينة *</label>
+          <select id="cart-cod-city" class="form-input" required></select>
+        </div>
+        <div class="form-field">
+          <label data-i18n="lblAddress">العنوان الكامل *</label>
+          <input type="text" id="cart-cod-address" class="form-input" required data-i18n-placeholder="phAddress">
+        </div>
+
+        <div class="order-summary-mini">
+          <div class="summary-line">
+            <span data-i18n="sumSubtotal">ثمن المنتج :</span>
+            <strong id="cart-sum-subtotal">0 DH</strong>
+          </div>
+          <div class="summary-line">
+            <span data-i18n="sumShipping">التوصيل :</span>
+            <strong id="cart-sum-shipping" style="color:#fff;">0 DH</strong>
+          </div>
+          <div class="summary-line total">
+            <span data-i18n="sumTotal">المجموع :</span>
+            <span class="display-font" style="font-size:1.15rem;" id="cart-sum-total">0 DH</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-blade btn-block" style="margin-bottom:10px;" data-i18n="btnSubmitCod">
+          تأكيد الطلب الآن (الدفع عند الاستلام)
+        </button>
+        <button type="button" id="cart-wa-btn" class="btn btn-whatsapp btn-block">
+          اطلب السلة كاملة عبر WhatsApp
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="custom-data.js"></script>
+  <script src="store-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

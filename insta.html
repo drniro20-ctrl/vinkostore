@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>VINKO STORE | اختر طريقة الطلب — الموقع أو WhatsApp</title>
+  <meta name="description" content="مرحباً بك في VINKO STORE. اختر طريقة الطلب المفضلة لديك: مباشرة من الموقع بملء معلوماتك أو عبر WhatsApp.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="gateway-wrapper">
+    <main class="gateway-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:800; color:var(--steel-300); background:rgba(255,255,255,0.06); border:1px solid var(--border-steel); padding:4px 11px; border-radius:999px;">
+          <span style="width:7px; height:7px; border-radius:50%; background:var(--success);"></span>
+          <span id="gw-status">التوصيل لجميع مدن المغرب 🇲🇦</span>
+        </span>
+        <button type="button" class="lang-toggle" id="gw-lang-btn">FR</button>
+      </div>
+
+      <!-- VINKO Dragon-Blade Logo -->
+      <img src="logo-transparent.png" alt="VINKO STORE" class="gateway-logo">
+
+      <p id="gw-subtitle" style="margin:0 0 14px; font-size:0.9rem; color:var(--steel-400);">
+        اختر كيفاش بغيتي تدوز الكوموند ديالك (الدفع عند الاستلام ملي توصلك السلعة لباب الدار) :
+      </p>
+
+      <!-- Dynamic Advertised Product Card (if ?product=... is in Ad URL) -->
+      <div id="gw-featured-product" class="gateway-ad-product" style="display:none;">
+        <img id="gw-prod-img" src="" alt="">
+        <div style="flex:1;">
+          <span class="badge-vinko badge-white" style="font-size:0.62rem;" id="gw-prod-badge">DROP</span>
+          <div style="font-weight:900; font-size:0.95rem; margin-top:5px;" id="gw-prod-title"></div>
+          <div style="display:flex; align-items:baseline; gap:8px; margin-top:3px;">
+            <span class="price-now" style="font-size:1.08rem;" id="gw-prod-price"></span>
+            <span class="price-old" style="font-size:0.8rem;" id="gw-prod-old"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Collection Strip (when no specific product param is passed) -->
+      <div id="gw-mini-strip" style="display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:14px 0;"></div>
+
+      <!-- THE 2 CHOICE BUTTONS: SITE WEB vs WHATSAPP -->
+      <div class="choice-stack">
+        <a href="index.html?from=ig" id="choice-site-btn" class="choice-big-btn btn-blade">
+          <div class="c-left">
+            <span class="c-icon">🛍️</span>
+            <div>
+              <span class="c-title" id="gw-btn-site-title">اطلب مباشرة من الموقع</span>
+              <span class="c-sub" id="gw-btn-site-sub">بلا حساب — عمّر غير السمية والنمرة والمدينة</span>
+            </div>
+          </div>
+          <span style="font-weight:900; font-size:1.1rem;">→</span>
+        </a>
+
+        <a href="#" id="choice-wa-btn" target="_blank" rel="noopener" class="choice-big-btn btn-whatsapp">
+          <div class="c-left">
+            <span class="c-icon">💬</span>
+            <div>
+              <span class="c-title" id="gw-btn-wa-title">اطلب عبر WhatsApp</span>
+              <span class="c-sub" id="gw-btn-wa-sub">تواصل معنا مباشرة لاختيار المقاس والطلب</span>
+            </div>
+          </div>
+          <span style="font-weight:900; font-size:1.1rem;">→</span>
+        </a>
+      </div>
+
+      <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:14px; margin:18px 0 16px; font-size:0.78rem; color:var(--steel-400); font-weight:700;">
+        <span id="gw-t1">✓ الدفع عند الاستلام</span>
+        <span id="gw-t2">✓ توصيل 24h-48h</span>
+        <span id="gw-t3">✓ تبديل المقاس مضمون</span>
+      </div>
+
+      <!-- Official Instagram & TikTok Links -->
+      <div style="padding-top:14px; border-top:1px solid var(--border-hairline); display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <a href="https://instagram.com" id="gw-ig-link" target="_blank" rel="noopener" class="pill-btn">
+          <span>📸</span>
+          <span id="gw-ig-handle">@vinkostore</span>
+        </a>
+        <a href="https://tiktok.com" id="gw-tt-link" target="_blank" rel="noopener" class="pill-btn">
+          <span>🎵</span>
+          <span>TikTok</span>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script src="custom-data.js"></script>
+  <script src="store-data.js"></script>
+  <script>
+    (function () {
+      const Store = window.VinkoStore;
+      Store.initMetaPixel();
+
+      let lang = Store.getLang();
+      const params = new URLSearchParams(window.location.search);
+      const prodId = params.get("product");
+      const products = Store.getProducts();
+      const cfg = Store.getConfig();
+      const currency = cfg.currency || "DH";
+
+      const matchedProd = prodId
+        ? products.find(function (p) { return p.id === prodId; })
+        : null;
+
+      const TEXTS = {
+        ar: {
+          dir: "rtl",
+          toggle: "FR",
+          status: "التوصيل لجميع مدن المغرب 🇲🇦",
+          sub: "اختر كيفاش بغيتي تدوز الكوموند ديالك (الدفع عند الاستلام ملي توصلك السلعة لباب الدار) :",
+          siteTitle: matchedProd ? "اطلب هذا الموديل من الموقع" : "اطلب مباشرة من الموقع",
+          siteSub: "بلا حساب — عمّر غير السمية والنمرة والمدينة",
+          waTitle: matchedProd ? "اطلب هذا الموديل عبر WhatsApp" : "اطلب عبر WhatsApp",
+          waSub: "تواصل معنا مباشرة لاختيار المقاس والطلب",
+          t1: "✓ الدفع عند الاستلام",
+          t2: "✓ توصيل 24h-48h",
+          t3: "✓ تبديل المقاس مضمون"
+        },
+        fr: {
+          dir: "ltr",
+          toggle: "عربي",
+          status: "Livraison partout au Maroc 🇲🇦",
+          sub: "Choisissez votre mode de commande préféré (Paiement en espèces à la livraison) :",
+          siteTitle: matchedProd ? "Commander cet article sur le Site" : "Commander sur le Site Web",
+          siteSub: "Sans compte — entrez juste Nom, Tél & Ville",
+          waTitle: matchedProd ? "Commander cet article sur WhatsApp" : "Commander via WhatsApp",
+          waSub: "Discutez en direct avec nous pour votre taille",
+          t1: "✓ Paiement à la livraison",
+          t2: "✓ Livraison 24h-48h",
+          t3: "✓ Échange garanti"
+        }
+      };
+
+      document.getElementById("gw-ig-link").href = cfg.instagramUrl || "https://instagram.com";
+      document.getElementById("gw-ig-handle").textContent = cfg.instagramHandle || "@vinkostore";
+
+      const ttLink = document.getElementById("gw-tt-link");
+      if (cfg.tiktokUrl) {
+        ttLink.href = cfg.tiktokUrl;
+      } else {
+        ttLink.style.display = "none";
+      }
+
+      function render() {
+        const d = TEXTS[lang] || TEXTS.ar;
+        document.documentElement.lang = lang;
+        document.documentElement.dir = d.dir;
+
+        document.getElementById("gw-lang-btn").textContent = d.toggle;
+        document.getElementById("gw-status").textContent = d.status;
+        document.getElementById("gw-subtitle").textContent = d.sub;
+        document.getElementById("gw-btn-site-title").textContent = d.siteTitle;
+        document.getElementById("gw-btn-site-sub").textContent = d.siteSub;
+        document.getElementById("gw-btn-wa-title").textContent = d.waTitle;
+        document.getElementById("gw-btn-wa-sub").textContent = d.waSub;
+        document.getElementById("gw-t1").textContent = d.t1;
+        document.getElementById("gw-t2").textContent = d.t2;
+        document.getElementById("gw-t3").textContent = d.t3;
+
+        if (matchedProd) {
+          document.getElementById("gw-featured-product").style.display = "flex";
+          document.getElementById("gw-mini-strip").style.display = "none";
+          const pTitle = lang === "ar" ? (matchedProd.title_ar || matchedProd.title_fr) : (matchedProd.title_fr || matchedProd.title_ar);
+          document.getElementById("gw-prod-img").src = matchedProd.image || "favicon.svg";
+          document.getElementById("gw-prod-badge").textContent = matchedProd.badge || "DROP";
+          document.getElementById("gw-prod-title").textContent = pTitle;
+          document.getElementById("gw-prod-price").textContent = matchedProd.price + " " + currency;
+          document.getElementById("gw-prod-old").textContent =
+            matchedProd.oldPrice ? matchedProd.oldPrice + " " + currency : "";
+
+          document.getElementById("choice-site-btn").href =
+            "index.html?from=ig&product=" + encodeURIComponent(matchedProd.id);
+
+          const waMsg =
+            lang === "ar"
+              ? "السلام عليكم VINKO STORE، شفت الإعلان فـ Instagram وبغيت نكموندي:\n• " +
+                pTitle +
+                " (" +
+                matchedProd.price +
+                " " +
+                currency +
+                ")"
+              : "Bonjour VINKO STORE, j'ai vu votre pub Instagram et je souhaite commander :\n• " +
+                pTitle +
+                " (" +
+                matchedProd.price +
+                " " +
+                currency +
+                ")";
+          document.getElementById("choice-wa-btn").href = Store.buildWhatsAppUrl(waMsg);
+        } else {
+          document.getElementById("gw-featured-product").style.display = "none";
+          const strip = document.getElementById("gw-mini-strip");
+          strip.style.display = "grid";
+          strip.innerHTML = products.slice(0, 4).map(function (p) {
+            return (
+              '<a href="index.html?from=ig&product=' + encodeURIComponent(p.id) + '" style="display:block; background:var(--bg-obsidian); border:1px solid var(--border-hairline); border-radius:6px; overflow:hidden;">' +
+              '  <img src="' + (p.image || "favicon.svg") + '" alt="" style="width:100%; aspect-ratio:1/1.15; object-fit:cover;">' +
+              '  <div class="display-font" style="font-size:0.75rem; padding:3px; color:#fff; background:#09090c;">' + p.price + ' ' + currency + '</div>' +
+              '</a>'
+            );
+          }).join("");
+
+          document.getElementById("choice-site-btn").href = "index.html?from=ig";
+          const waMsgGeneral =
+            lang === "ar"
+              ? "السلام عليكم VINKO STORE، شفت الإعلان ديالكم فـ Instagram وبغيت نكموندي!"
+              : "Bonjour VINKO STORE, j'ai vu votre page Instagram et je souhaite commander !";
+          document.getElementById("choice-wa-btn").href = Store.buildWhatsAppUrl(waMsgGeneral);
+        }
+      }
+
+      document.getElementById("gw-lang-btn").addEventListener("click", function () {
+        lang = lang === "ar" ? "fr" : "ar";
+        Store.setLang(lang);
+        render();
+      });
+
+      document.getElementById("choice-wa-btn").addEventListener("click", function () {
+        Store.trackPixel("Lead", { source: "instagram_gateway" });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
