@@ -67,66 +67,6 @@
         "jogger-gris-front.jpg?v=1",
         "jogger-gris-back.jpg?v=1"
       ]
-    },
-    {
-      id: "vinko-tee-washed",
-      cat: "tshirts",
-      title_ar: "تيشورت مغسول ثقيل VINKO Norse V — رمادي داكن",
-      title_fr: "T-Shirt Boxy Washed VINKO Norse — Charcoal",
-      desc_ar: "تريكو قطن 100% ثقيل (270 GSM) بصبغة Acid-Wash عصرية وطبعة VINKO عالية الجودة.",
-      desc_fr: "T-shirt 100% coton peigné lourd 270 GSM délavé acide anthracite avec graphique VINKO poitrine.",
-      price: 189,
-      oldPrice: 250,
-      badge: "NEW DROP",
-      inStock: true,
-      sizes: ["S", "M", "L", "XL", "XXL"],
-      colors: ["Charcoal Washed", "Noir"],
-      image: "tshirt.jpg"
-    },
-    {
-      id: "vinko-cargo-tactical",
-      cat: "pants",
-      title_ar: "سروال كارغو واسع VINKO Tactical Blade",
-      title_fr: "Pantalon Cargo Parachute VINKO Tactical Blade",
-      desc_ar: "سروال كارغو أسود مطفي بجياب جانبية وبزيمات معدنية فضية، فصالة مريحة وعصرية.",
-      desc_fr: "Cargo coupe large noir mat avec boucles métalliques argent brossé, poches soufflet et chevilles réglables.",
-      price: 279,
-      oldPrice: 360,
-      badge: "PROMO -22%",
-      inStock: true,
-      sizes: ["S (38)", "M (40)", "L (42)", "XL (44)", "XXL (46)"],
-      colors: ["Noir Mat"],
-      image: "cargo.jpg"
-    },
-    {
-      id: "vinko-varsity-legacy",
-      cat: "jackets",
-      title_ar: "جاكيط فارسيتي VINKO Legacy — أسود وأبيض",
-      title_fr: "Veste Varsity Cuir & Laine VINKO Legacy",
-      desc_ar: "جاكيط فخمة بالصوف الأسود وكمام جلد أبيض ناصع مع تطريز شعار V على الصدر.",
-      desc_fr: "Varsity bomber drap de laine noir et manches cuir blanc pur, broderie poitrine monogramme V.",
-      price: 449,
-      oldPrice: 590,
-      badge: "ÉDITION LIMITÉE",
-      inStock: true,
-      sizes: ["M", "L", "XL", "XXL"],
-      colors: ["Noir / Blanc"],
-      image: "varsity.jpg"
-    },
-    {
-      id: "vinko-cap-crest",
-      cat: "accessoires",
-      title_ar: "كاسكيط مطرزة VINKO Blade Crest",
-      title_fr: "Casquette Brodée 3D VINKO Blade Crest",
-      desc_ar: "كاسكيط كحلة مطفية بتطريز ثلاثي الأبعاد بارز لشعار السيف V بالأبيض.",
-      desc_fr: "Casquette structurée noir mat avec broderie 3D relief blanc pur du blason VINKO, taille ajustable.",
-      price: 139,
-      oldPrice: 190,
-      badge: "ESSENTIAL",
-      inStock: true,
-      sizes: ["Taille Unique"],
-      colors: ["Noir / Blanc"],
-      image: "cap.jpg"
     }
   ];
 

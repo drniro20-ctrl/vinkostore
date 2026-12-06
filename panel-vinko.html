@@ -195,6 +195,7 @@
               <h2 style="margin:0; font-size:1.18rem;">👕 التحكم السريع فلي طاي والسلعة (<span id="adm-prod-count">0</span>)</h2>
               <p style="margin:4px 0 0; font-size:0.82rem; color:var(--steel-400);">كليكي على أي طاي (مثلاً <strong>L</strong> أو <strong>XL</strong>) باش تشعلها أو تطفيها مباشرة فالسيت عند كاع الكليان!</p>
             </div>
+            <button type="button" id="sync-new-drops-btn" class="btn btn-outline-blade" style="padding:7px 12px; font-size:0.78rem;">🔄 مزامنة الموديلات المرفوعة</button>
           </div>
           <div id="admin-products-list"></div>
         </div>
@@ -263,10 +264,12 @@
                 </label>
               </div>
               <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-                <input type="file" id="p-image-file" accept="image/*" class="form-input" style="max-width:320px;">
+                <input type="file" id="p-image-file" accept="image/*" multiple class="form-input" style="max-width:320px;">
                 <img id="p-image-preview" src="favicon.svg" alt="Preview" style="width:64px; height:74px; object-fit:cover; border-radius:6px; border:1px solid var(--border-bright);">
               </div>
+              <div style="font-size:0.76rem; color:var(--steel-400); margin-top:4px;">💡 يمكنك اختيار صورة واحدة أو صورتين معاً (الأمام + الخلف).</div>
               <input type="hidden" id="p-image-data" value="">
+              <input type="hidden" id="p-images-json" value="">
             </div>
 
             <div style="margin:12px 0;">
@@ -425,6 +428,24 @@
           showToast(toastText || "تم التحديث فالسيت مباشرة ✓");
         } else {
           alert("تعذر الحفظ في السحابة، تأكد من الاتصال أو كلمة المرور.");
+        }
+      }
+
+      async function syncMissingDefaultDrops(showMsg) {
+        const current = Store.getProducts().slice();
+        let added = 0;
+        (Store.DEFAULT_PRODUCTS || []).forEach(function (defProd) {
+          if (!current.some(function (x) { return x.id === defProd.id; })) {
+            current.push(defProd);
+            added++;
+          }
+        });
+        if (added > 0) {
+          Store.saveProducts(current);
+          renderAdminProducts();
+          await pushCatalogToCloud("تمت إضافة الموديل الجديد للسيت ✓");
+        } else if (showMsg) {
+          showToast("جميع الموديلات متزامنة ✓");
         }
       }
 
@@ -730,19 +751,35 @@
         document.getElementById("p-image-preview").src = dataUrl;
       }
 
+      document.getElementById("sync-new-drops-btn").addEventListener("click", function () {
+        syncMissingDefaultDrops(true);
+      });
+
       document.getElementById("p-image-file").addEventListener("change", function (e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function (ev) {
-          const img = new Image();
-          img.onload = function () {
-            window._lastAdminImg = img;
-            processUploadedImage(img);
+        const files = Array.prototype.slice.call((e.target && e.target.files) || []);
+        if (!files.length) return;
+        const processed = [];
+        window._lastAdminImgs = [];
+        files.slice(0, 4).forEach(function (file, idx) {
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              window._lastAdminImgs[idx] = img;
+              if (idx === 0) window._lastAdminImg = img;
+              processUploadedImage(img);
+              processed[idx] = document.getElementById("p-image-data").value;
+              const valid = processed.filter(Boolean);
+              if (valid.length > 0) {
+                document.getElementById("p-image-data").value = valid[0];
+                document.getElementById("p-image-preview").src = valid[0];
+                document.getElementById("p-images-json").value = valid.length > 1 ? JSON.stringify(valid) : "";
+              }
+            };
+            img.src = ev.target.result;
           };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+          reader.readAsDataURL(file);
+        });
       });
 
       document.getElementById("p-auto-backdrop").addEventListener("change", function () {
@@ -769,12 +806,17 @@
         const colors = document.getElementById("p-colors").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
         const descAr = document.getElementById("p-desc-ar").value.trim();
         const imgData = document.getElementById("p-image-data").value;
+        const imgsJsonRaw = document.getElementById("p-images-json").value;
+        let imgsArr = null;
+        if (imgsJsonRaw) {
+          try { imgsArr = JSON.parse(imgsJsonRaw); } catch (err) { imgsArr = null; }
+        }
         const inStock = document.getElementById("p-instock").checked;
 
         if (editId) {
           const idx = prods.findIndex(function (x) { return x.id === editId; });
           if (idx !== -1) {
-            prods[idx] = Object.assign({}, prods[idx], {
+            const patch = {
               title_ar: titleAr,
               title_fr: titleFr,
               price: price,
@@ -787,10 +829,12 @@
               desc_fr: descAr,
               inStock: inStock,
               image: imgData || prods[idx].image
-            });
+            };
+            if (Array.isArray(imgsArr) && imgsArr.length > 1) patch.images = imgsArr;
+            prods[idx] = Object.assign({}, prods[idx], patch);
           }
         } else {
-          prods.unshift({
+          const created = {
             id: "vinko-" + Date.now().toString(36),
             cat: cat,
             title_ar: titleAr,
@@ -804,7 +848,9 @@
             sizes: sizes.length ? sizes : ["S", "M", "L", "XL"],
             colors: colors.length ? colors : ["Noir"],
             image: imgData || "logo.jpg"
-          });
+          };
+          if (Array.isArray(imgsArr) && imgsArr.length > 1) created.images = imgsArr;
+          prods.unshift(created);
         }
 
         Store.saveProducts(prods);
@@ -819,6 +865,7 @@
         document.getElementById("admin-prod-form").reset();
         document.getElementById("edit-prod-id").value = "";
         document.getElementById("p-image-data").value = "";
+        document.getElementById("p-images-json").value = "";
         document.getElementById("p-image-preview").src = "favicon.svg";
         document.getElementById("p-sizes").value = "S, M, L, XL, XXL";
         document.getElementById("p-colors").value = "Noir";
