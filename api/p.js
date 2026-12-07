@@ -107,18 +107,21 @@ module.exports = async function handler(req, res) {
   let title = "VINKO STORE — Luxury Streetwear Maroc";
   let ogImage = "https://vinkostore.my/og-hoodie-noir-front.jpg";
 
-  if (prodId && STATIC_PRODUCTS[prodId]) {
-    title = STATIC_PRODUCTS[prodId].title;
-    ogImage = STATIC_PRODUCTS[prodId].ogImage;
-  } else if (prodId) {
+  if (prodId) {
     const cp = await readCloudProduct(prodId);
     if (cp) {
       title = cp.title_ar || cp.title_fr || title;
       if (String(cp.image || "").startsWith("data:image/")) {
         ogImage = `https://vinkostore.my/api/p?id=${encodeURIComponent(prodId)}&raw=1`;
       } else {
-        ogImage = resolveStaticOgUrl(cp.image) || ogImage;
+        ogImage =
+          resolveStaticOgUrl(cp.image) ||
+          (STATIC_PRODUCTS[prodId] && STATIC_PRODUCTS[prodId].ogImage) ||
+          ogImage;
       }
+    } else if (STATIC_PRODUCTS[prodId]) {
+      title = STATIC_PRODUCTS[prodId].title;
+      ogImage = STATIC_PRODUCTS[prodId].ogImage;
     }
   }
 
