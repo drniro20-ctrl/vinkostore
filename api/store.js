@@ -1,35 +1,42 @@
 const blobSdk = require("@vercel/blob");
-const { put, list } = blobSdk;
+const { put, list, del } = blobSdk;
 
-const CATALOG_KEY = "vinko-catalog-v1.json";
-const ORDERS_KEY = "vinko-orders-v1.json";
+const CATALOG_KEY = "vinko-catalog-";
+const ORDERS_KEY = "vinko-orders-";
 
-async function readBlobJson(pathname, fallback) {
+async function readBlobJson(prefix, fallback) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return fallback;
   try {
+    const { blobs } = await list({ prefix: prefix, limit: 30 });
+    if (!blobs || blobs.length === 0) return fallback;
+
+    const sorted = blobs.slice().sort((a, b) => {
+      const ta = new Date(a.uploadedAt || 0).getTime();
+      const tb = new Date(b.uploadedAt || 0).getTime();
+      if (tb !== ta) return tb - ta;
+      return String(b.pathname || "").localeCompare(String(a.pathname || ""));
+    });
+    const latest = sorted[0];
+
     if (typeof blobSdk.get === "function") {
       try {
-        const result = await blobSdk.get(pathname, { access: "private" });
+        const result = await blobSdk.get(latest.url || latest.pathname, { access: "private" });
         if (result && result.statusCode === 200 && result.stream) {
           const text = await new Response(result.stream).text();
           return JSON.parse(text);
         }
       } catch (innerErr) {
-        // Fallback to list + fetch below if not found or different access mode
+        // Fallback to direct fetch below
       }
     }
 
-    const { blobs } = await list({ prefix: pathname, limit: 5 });
-    const match = (blobs || []).find((b) => b.pathname === pathname) || (blobs && blobs[0]);
-    if (!match) return fallback;
-
-    const targetUrl = match.downloadUrl || match.url;
+    const targetUrl = latest.downloadUrl || latest.url;
     let res = await fetch(targetUrl, {
       headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
       cache: "no-store"
     });
     if (!res.ok) {
-      res = await fetch(match.url, { cache: "no-store" });
+      res = await fetch(latest.url, { cache: "no-store" });
     }
     if (!res.ok) return fallback;
     return await res.json();
@@ -38,24 +45,36 @@ async function readBlobJson(pathname, fallback) {
   }
 }
 
-async function writeBlobJson(pathname, data) {
+async function writeBlobJson(prefix, data) {
   const payload = JSON.stringify(data);
+  let oldUrls = [];
   try {
-    return await put(pathname, payload, {
+    const existing = await list({ prefix: prefix, limit: 30 });
+    oldUrls = (existing.blobs || []).map((b) => b.url).filter(Boolean);
+  } catch (e) {}
+
+  const newName = `${prefix}v2-${Date.now()}.json`;
+  let saved;
+  try {
+    saved = await put(newName, payload, {
       access: "private",
-      addRandomSuffix: false,
-      allowOverwrite: true,
+      addRandomSuffix: true,
       contentType: "application/json"
     });
   } catch (err) {
-    // Fallback if store access mode is public or older SDK option signature
-    return await put(pathname, payload, {
+    saved = await put(newName, payload, {
       access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
+      addRandomSuffix: true,
       contentType: "application/json"
     });
   }
+
+  if (typeof del === "function" && oldUrls.length > 0) {
+    try {
+      await del(oldUrls);
+    } catch (delErr) {}
+  }
+  return saved;
 }
 
 function isAuthorized(req) {
