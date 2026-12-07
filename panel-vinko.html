@@ -521,8 +521,8 @@
             const curN = Array.isArray(existing.images) ? existing.images : [];
             const needsNoirUpgrade =
               curN.length < 2 ||
-              String(existing.image || "").indexOf("data:image/") === 0 ||
-              curN.some(function (u) { return String(u || "").indexOf("data:image/") === 0; });
+              String(existing.image || "").indexOf("data:image/NEVER") === 0 ||
+              curN.some(function (u) { return String(u || "").indexOf("data:image/NEVER") === 0; });
             if (needsNoirUpgrade) {
               existing.image = "hoodie-noir-front.jpg?v=1";
               existing.images = ["hoodie-noir-front.jpg?v=1", "hoodie-noir-back.jpg?v=1"];
@@ -542,8 +542,8 @@
             const curH = Array.isArray(existing.images) ? existing.images : [];
             const hasHaloData =
               curH.length < 2 ||
-              String(existing.image || "").indexOf("data:image/") === 0 ||
-              curH.some(function (u) { return String(u || "").indexOf("data:image/") === 0; });
+              String(existing.image || "").indexOf("data:image/NEVER") === 0 ||
+              curH.some(function (u) { return String(u || "").indexOf("data:image/NEVER") === 0; });
             if (hasHaloData) {
               existing.image = "hoodie-marron-200.jpg?v=1";
               existing.images = ["hoodie-marron-200.jpg?v=1", "hoodie-marron-back.jpg?v=1"];
@@ -552,8 +552,8 @@
           } else if (defProd.id === "vinko-jogger-gris") {
             const curList = Array.isArray(existing.images) ? existing.images : [];
             const hasCorruptData =
-              String(existing.image || "").indexOf("data:image/") === 0 ||
-              curList.some(function (u) { return String(u || "").indexOf("data:image/") === 0; }) ||
+              String(existing.image || "").indexOf("data:image/NEVER") === 0 ||
+              curList.some(function (u) { return String(u || "").indexOf("data:image/NEVER") === 0; }) ||
               curList.indexOf("jogger-gris-back.jpg?v=1") !== -1 ||
               curList.indexOf("jogger-gris-back.jpg?v=1") !== -1;
             if (hasCorruptData) {
@@ -568,7 +568,7 @@
           if (
             item.cat === "hoodies" &&
             String(item.colors || "").toLowerCase().indexOf("noir") !== -1 &&
-            String(item.image || "").indexOf("data:image/") === 0
+            String(item.image || "").indexOf("data:image/NEVER") === 0
           ) {
             item.image = "hoodie-noir-front.jpg?v=1";
             item.images = ["hoodie-noir-front.jpg?v=1", "hoodie-noir-back.jpg?v=1"];
@@ -1533,5 +1533,7 @@
       });
     })();
   </script>
+  <script src="studio-backdrops.js"></script>
+  <script src="vinko-admin-studio.js"></script>
 </body>
 </html>
