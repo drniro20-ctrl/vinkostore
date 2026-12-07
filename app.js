@@ -657,8 +657,17 @@
     return digits.length >= 9 && digits.length <= 14;
   }
 
+  function buildProductShareUrl(prodId) {
+    if (!prodId) return "https://vinkostore.my";
+    return "https://vinkostore.my/p/" + encodeURIComponent(prodId);
+  }
+
   function formatOrderWhatsAppSummary(order) {
+    const firstId = order && Array.isArray(order.items) && order.items[0] ? order.items[0].id : "";
+    const previewLink = buildProductShareUrl(firstId);
     const lines = [
+      previewLink,
+      "",
       "⚔️ *COMMANDE VINKO STORE* ⚔️",
       "🔖 Réf : *" + order.id + "*",
       "------------------------"
@@ -671,14 +680,9 @@
           it.size +
           "* | Qté: *" +
           it.qty +
-          "* (" +
-          it.price * it.qty +
-          " DH)"
+          "*"
       );
     });
-    lines.push("------------------------");
-    lines.push("🚚 Livraison : " + (order.shipping === 0 ? "OFFERTE" : order.shipping + " DH"));
-    lines.push("💵 *TOTAL COD : " + order.total + " DH*");
     lines.push("------------------------");
     lines.push("👤 Nom : " + order.customer.name);
     lines.push("📞 Tél : " + order.customer.phone);
@@ -1032,18 +1036,17 @@
           return x.id === pid;
         });
         if (prod) {
+          const shareUrl = buildProductShareUrl(prod.id);
           const msg =
             currentLang === "ar"
-              ? "السلام عليكم VINKO STORE، بغيت نكموندي هاد الموديل:\n• " +
+              ? shareUrl +
+                "\n\nالسلام عليكم VINKO STORE، بغيت نكموندي هاد الموديل:\n• *" +
                 getProdTitle(prod) +
-                "\n• الثمن: " +
-                prod.price +
-                " DH"
-              : "Bonjour VINKO STORE, je souhaite commander ce modèle :\n• " +
+                "*"
+              : shareUrl +
+                "\n\nBonjour VINKO STORE, je souhaite commander ce modèle :\n• *" +
                 getProdTitle(prod) +
-                "\n• Prix : " +
-                prod.price +
-                " DH";
+                "*";
           Store.trackPixel("Lead", { content_name: getProdTitle(prod) });
           window.open(Store.buildWhatsAppUrl(msg), "_blank");
         }
@@ -1427,12 +1430,15 @@
       if (!activeProduct) return;
       const sub = Number(activeProduct.price) * selectedQty;
       const calc = Store.calcTotals(sub, selectedQty);
-      const name = document.getElementById("cod-name").value.trim();
-      const city = document.getElementById("cod-city").value.trim();
+      const savedCust = Store.getSavedCustomer ? Store.getSavedCustomer() : null;
+      const name = document.getElementById("cod-name").value.trim() || (savedCust && savedCust.name) || "";
+      const city = document.getElementById("cod-city").value.trim() || (savedCust && savedCust.city) || "";
+      const shareUrl = buildProductShareUrl(activeProduct.id);
 
       let msg =
         currentLang === "ar"
-          ? "السلام عليكم VINKO STORE، بغيت نكموندي:\n" +
+          ? shareUrl +
+            "\n\nالسلام عليكم VINKO STORE، بغيت نكموندي:\n" +
             "• *" +
             getProdTitle(activeProduct) +
             "*\n" +
@@ -1440,11 +1446,9 @@
             selectedSize +
             "* | الكمية: *" +
             selectedQty +
-            "*\n" +
-            "• المجموع بالتوصيل: *" +
-            calc.total +
-            " DH*"
-          : "Bonjour VINKO STORE, je souhaite commander :\n" +
+            "*"
+          : shareUrl +
+            "\n\nBonjour VINKO STORE, je souhaite commander :\n" +
             "• *" +
             getProdTitle(activeProduct) +
             "*\n" +
@@ -1452,10 +1456,7 @@
             selectedSize +
             "* | Qté : *" +
             selectedQty +
-            "*\n" +
-            "• Total avec livraison : *" +
-            calc.total +
-            " DH*";
+            "*";
 
       if (name) msg += "\n👤 " + name;
       if (city) msg += "\n🏙️ " + city;
@@ -1596,17 +1597,14 @@
       const itemLines = cart.map(function (c) {
         sub += Number(c.price) * Number(c.qty);
         qty += Number(c.qty);
-        return "• " + c.title + " (" + c.size + ") x" + c.qty + " = " + c.price * c.qty + " DH";
+        return "• *" + c.title + "* | Taille: *" + c.size + "* | Qté: *" + c.qty + "*";
       });
       const calc = Store.calcTotals(sub, qty);
+      const shareUrl = buildProductShareUrl(cart[0] && cart[0].id);
       const msg =
-        "⚔️ *PANIER VINKO STORE* ⚔️\n" +
-        itemLines.join("\n") +
-        "\n🚚 Livraison: " +
-        (calc.isFreeShipping ? "OFFERTE" : calc.shipping + " DH") +
-        "\n💵 *Total: " +
-        calc.total +
-        " DH*";
+        shareUrl +
+        "\n\n⚔️ *COMMANDE VINKO STORE* ⚔️\n" +
+        itemLines.join("\n");
       Store.trackPixel("Lead", { value: calc.total, currency: "MAD" });
       window.open(Store.buildWhatsAppUrl(msg), "_blank");
     });

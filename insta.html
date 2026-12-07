@@ -175,22 +175,17 @@
           document.getElementById("choice-site-btn").href =
             "index.html?from=ig&product=" + encodeURIComponent(matchedProd.id);
 
+          const prodShareUrl = "https://vinkostore.my/p/" + encodeURIComponent(matchedProd.id);
           const waMsg =
             lang === "ar"
-              ? "السلام عليكم VINKO STORE، شفت الإعلان فـ Instagram وبغيت نكموندي:\n• " +
+              ? prodShareUrl +
+                "\n\nالسلام عليكم VINKO STORE، شفت الإعلان فـ Instagram وبغيت نكموندي:\n• *" +
                 pTitle +
-                " (" +
-                matchedProd.price +
-                " " +
-                currency +
-                ")"
-              : "Bonjour VINKO STORE, j'ai vu votre pub Instagram et je souhaite commander :\n• " +
+                "*"
+              : prodShareUrl +
+                "\n\nBonjour VINKO STORE, j'ai vu votre pub Instagram et je souhaite commander :\n• *" +
                 pTitle +
-                " (" +
-                matchedProd.price +
-                " " +
-                currency +
-                ")";
+                "*";
           document.getElementById("choice-wa-btn").href = Store.buildWhatsAppUrl(waMsg);
         } else {
           document.getElementById("gw-featured-product").style.display = "none";
