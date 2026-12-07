@@ -190,7 +190,14 @@
     const cfg = Store.getConfig();
     const currency = cfg.currency || "DH";
 
-    const products = Store.getProducts().filter(function (p) {
+    const allProds = Store.getProducts();
+    const noirHeroProd = allProds.find(function (x) { return x.id === "vinko-mxc1a2e0"; });
+    const heroPriceEl = document.querySelector(".hero-model-tag strong");
+    if (noirHeroProd && heroPriceEl) {
+      heroPriceEl.textContent = noirHeroProd.price + " " + currency + " →";
+    }
+
+    const products = allProds.filter(function (p) {
       const matchCat = activeCat === "all" || p.cat === activeCat;
       if (!matchCat) return false;
       if (!searchQuery) return true;

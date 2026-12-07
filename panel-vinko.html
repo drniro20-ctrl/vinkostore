@@ -563,8 +563,34 @@
             }
           }
         });
+        // Also upgrade any custom-added Noir Full-Zip Hoodie that still holds an old data:image/ cutout
+        current.forEach(function (item) {
+          if (
+            item.cat === "hoodies" &&
+            String(item.colors || "").toLowerCase().indexOf("noir") !== -1 &&
+            String(item.image || "").indexOf("data:image/") === 0
+          ) {
+            item.image = "hoodie-noir-front.jpg?v=1";
+            item.images = ["hoodie-noir-front.jpg?v=1", "hoodie-noir-back.jpg?v=1"];
+            changed++;
+          }
+        });
+
+        // Deduplicate if both a custom Noir hoodie and vinko-mxc1a2e0 point to hoodie-noir-front.jpg
+        let seenNoirStudio = false;
+        const deduped = current.filter(function (item) {
+          if (String(item.image || "").indexOf("hoodie-noir-front.jpg") !== -1) {
+            if (seenNoirStudio) {
+              changed++;
+              return false;
+            }
+            seenNoirStudio = true;
+          }
+          return true;
+        });
+
         if (changed > 0) {
-          Store.saveProducts(current);
+          Store.saveProducts(deduped);
           renderAdminProducts();
           await pushCatalogToCloud("تم تحديث ومزامنة الصور والموديلات ✓");
         } else if (showMsg) {
@@ -579,7 +605,19 @@
         loadSettingsForm();
         renderAdminProducts();
         loadCloudOrders();
+        await syncMissingDefaultDrops(false);
       }
+
+      window.addEventListener("focus", function () {
+        if (adminKey && document.getElementById("dashboard-app").style.display === "block") {
+          Store.syncFromCloud().then(function (ch) {
+            if (ch) {
+              loadSettingsForm();
+              renderAdminProducts();
+            }
+          });
+        }
+      });
 
       // Login Handler
       document.getElementById("vault-form").addEventListener("submit", async function (e) {
@@ -1483,7 +1521,15 @@
           metaPixelId: document.getElementById("cfg-pixel").value.trim(),
           webhookUrl: document.getElementById("cfg-webhook").value.trim()
         });
-        await pushCatalogToCloud("تم حفظ الإعدادات مباشرة فالسيت ✓");
+        const out = await apiPost({
+          action: "save_catalog",
+          config: Store.getConfig()
+        });
+        if (out.status === 200 && out.data.ok) {
+          showToast("تم حفظ الإعدادات مباشرة فالسيت ✓");
+        } else {
+          alert("تعذر الحفظ في السحابة، تأكد من الاتصال أو كلمة المرور.");
+        }
       });
     })();
   </script>
