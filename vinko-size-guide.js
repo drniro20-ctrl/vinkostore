@@ -1,7 +1,99 @@
 /* =========================================================================
-   VINKO STORE — INTERACTIVE OVERSIZE SIZE GUIDE (AR / FR)
+   VINKO STORE — INTERACTIVE OVERSIZE SIZE GUIDE & 10-DIGIT PHONE GUARD
    ========================================================================= */
 (function () {
+  // 1. Strict 10-Digit Numeric Phone Cap (#cod-phone & #cart-cod-phone)
+  function normalizeTenDigitPhone(raw) {
+    var s = String(raw || "").replace(/[٠-٩]/g, function (d) {
+      return String(d.charCodeAt(0) - 1632);
+    });
+    var digits = s.replace(/\D/g, "");
+    if (digits.indexOf("00212") === 0 && digits.length >= 14) {
+      digits = "0" + digits.slice(5);
+    } else if (digits.indexOf("212") === 0 && digits.length >= 12 && /^[567]/.test(digits.slice(3))) {
+      digits = "0" + digits.slice(3);
+    }
+    return digits.slice(0, 10);
+  }
+
+  function enforceTenDigitInput(el) {
+    if (!el || el._vinkoPhone10) return;
+    el._vinkoPhone10 = true;
+    el.setAttribute("maxlength", "10");
+    el.setAttribute("inputmode", "numeric");
+    el.setAttribute("pattern", "[0-9]{10}");
+    if (el.value) {
+      el.value = normalizeTenDigitPhone(el.value);
+    }
+
+    el.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var allow = ["Backspace", "Delete", "Tab", "Escape", "Enter", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+      if (allow.indexOf(e.key) !== -1) return;
+      if (!/^[0-9٠-٩]$/.test(e.key)) {
+        e.preventDefault();
+        return;
+      }
+      var sel = Math.abs((el.selectionEnd || 0) - (el.selectionStart || 0));
+      if (normalizeTenDigitPhone(el.value).length >= 10 && sel === 0) {
+        e.preventDefault();
+      }
+    });
+
+    el.addEventListener("beforeinput", function (e) {
+      if (!e.data) return;
+      var incoming = normalizeTenDigitPhone(e.data);
+      if (!incoming) {
+        e.preventDefault();
+        return;
+      }
+      var sel = Math.abs((el.selectionEnd || 0) - (el.selectionStart || 0));
+      if (normalizeTenDigitPhone(el.value).length - sel >= 10) {
+        e.preventDefault();
+      }
+    });
+
+    el.addEventListener("input", function () {
+      var clean = normalizeTenDigitPhone(el.value);
+      if (el.value !== clean) {
+        el.value = clean;
+      }
+    });
+
+    el.addEventListener("paste", function (e) {
+      e.preventDefault();
+      var txt = (e.clipboardData || window.clipboardData).getData("text") || "";
+      var start = el.selectionStart || 0;
+      var end = el.selectionEnd || 0;
+      var combined = el.value.slice(0, start) + txt + el.value.slice(end);
+      el.value = normalizeTenDigitPhone(combined);
+    });
+  }
+
+  ["cod-phone", "cart-cod-phone"].forEach(function (id) {
+    enforceTenDigitInput(document.getElementById(id));
+  });
+
+  // Also ensure form submit requires exact 10 digits
+  ["direct-cod-form", "cart-cod-form"].forEach(function (fid) {
+    var form = document.getElementById(fid);
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+      var phEl = document.getElementById(fid === "direct-cod-form" ? "cod-phone" : "cart-cod-phone");
+      if (!phEl || !phEl.hasAttribute("required")) return;
+      var clean = normalizeTenDigitPhone(phEl.value);
+      phEl.value = clean;
+      if (clean.length !== 10) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var isFr = (document.documentElement.lang || "ar").toLowerCase().indexOf("fr") === 0;
+        alert(isFr ? "Veuillez entrer un numéro valide de 10 chiffres (ex: 0612345678)" : "مرجو إدخال رقم هاتف مكون من 10 أرقام (مثلاً 0612345678)");
+        phEl.focus();
+      }
+    }, true);
+  });
+
+  // 2. Interactive Oversize Size Guide
   if (document.getElementById("toggle-size-guide-btn")) return;
 
   var css = [
