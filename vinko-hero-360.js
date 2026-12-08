@@ -145,12 +145,12 @@
             currentPos += (nearest - currentPos) * Math.min(1, dt * 14);
           }
         } else {
-          // Auto-spin active (~7.2s per full 360° revolution so shoppers immediately see it spinning!)
+          // Auto-spin active (~18s per full 360° revolution — slow, calm luxury studio spin!)
           if (dotEl && dotEl.classList.contains("paused")) {
             dotEl.classList.remove("paused");
             updateHintText(false);
           }
-          currentPos += dt * 2.22;
+          currentPos += dt * 0.90;
         }
       }
       draw();
