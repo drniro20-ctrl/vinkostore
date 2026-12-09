@@ -463,6 +463,8 @@
     lb.classList.add("open");
   }
 
+  window.VinkoOpenProduct = openProductModal;
+
   function closeFullscreenLightbox() {
     const lb = document.getElementById("vinko-zoom-lightbox");
     if (lb) lb.classList.remove("open");
@@ -1128,7 +1130,9 @@
       heroModelBox.style.cursor = "pointer";
       heroModelBox.addEventListener("click", function (ev) {
         ev.preventDefault();
-        openProductModal("vinko-mxc1a2e0");
+        const tag = heroModelBox.querySelector(".hero-model-tag");
+        const targetId = (tag && tag.getAttribute("data-open-prod")) || "vinko-veste-cuir-noir";
+        openProductModal(targetId);
       });
     }
 
