@@ -191,10 +191,12 @@
     const currency = cfg.currency || "DH";
 
     const allProds = Store.getProducts();
-    const noirHeroProd = allProds.find(function (x) { return x.id === "vinko-mxc1a2e0"; });
+    const heroTagEl = document.querySelector(".hero-model-tag");
+    const heroTargetId = (heroTagEl && heroTagEl.getAttribute("data-open-prod")) || "vinko-veste-cuir-noir";
+    const activeHeroProd = allProds.find(function (x) { return x.id === heroTargetId; });
     const heroPriceEl = document.querySelector(".hero-model-tag strong");
-    if (noirHeroProd && heroPriceEl) {
-      heroPriceEl.textContent = noirHeroProd.price + " " + currency + " →";
+    if (activeHeroProd && heroPriceEl) {
+      heroPriceEl.textContent = activeHeroProd.price + " " + currency + " →";
     }
 
     const products = allProds.filter(function (p) {
@@ -260,6 +262,8 @@
                   ? (currentLang === "ar" ? "الأمام" : "Avant")
                   : idx === 1
                   ? (currentLang === "ar" ? "الخلف" : "Dos")
+                  : idx === 2
+                  ? (currentLang === "ar" ? "التفاصيل 🔍" : "Détails 🔍")
                   : String(idx + 1);
                 const activeStyle = idx === 0
                   ? "background:#ffffff; color:#070709; border:1px solid #ffffff;"
@@ -431,6 +435,8 @@
               ? (currentLang === "ar" ? "الأمام" : "Avant")
               : i === 1
               ? (currentLang === "ar" ? "الخلف" : "Dos")
+              : i === 2
+              ? (currentLang === "ar" ? "التفاصيل 🔍" : "Détails 🔍")
               : "#" + (i + 1);
             const active = src.indexOf(u.split("?")[0]) !== -1;
             return (
@@ -521,6 +527,8 @@
             ? (currentLang === "ar" ? "الأمام" : "Avant")
             : i === 1
             ? (currentLang === "ar" ? "الخلف" : "Dos")
+            : i === 2
+            ? (currentLang === "ar" ? "التفاصيل 🔍" : "Détails 🔍")
             : "#" + (i + 1);
           const bdr = i === 0 ? "#ffffff" : "rgba(255,255,255,0.18)";
           const op = i === 0 ? "1" : "0.65";
@@ -553,8 +561,13 @@
     document.getElementById("modal-prod-desc").textContent = getProdDesc(prod);
 
     editingCustomerMode = false;
+    const sgDrawer = document.getElementById("size-guide-drawer");
+    const sgBtn = document.getElementById("toggle-size-guide-btn");
+    if (sgDrawer) sgDrawer.style.display = "none";
+    if (sgBtn) sgBtn.classList.remove("open");
     syncModalSavedCustomerUI();
     renderModalOptions();
+    renderSizeGuideTable();
     updateModalTotals();
 
     document.getElementById("product-modal-backdrop").classList.add("open");
@@ -614,7 +627,74 @@
         .join("");
     }
     document.getElementById("qty-display").textContent = String(selectedQty);
+    renderSizeGuideTable();
   }
+
+  const SIZE_GUIDE_ROWS = [
+    { sz: "S",   h: "160 – 170 cm", w: "50 – 62 kg" },
+    { sz: "M",   h: "168 – 177 cm", w: "63 – 74 kg" },
+    { sz: "L",   h: "175 – 183 cm", w: "75 – 85 kg" },
+    { sz: "XL",  h: "180 – 189 cm", w: "86 – 96 kg" },
+    { sz: "XXL", h: "185 – 195 cm", w: "97 – 112 kg" }
+  ];
+
+  function renderSizeGuideTable() {
+    const drawer = document.getElementById("size-guide-drawer");
+    if (!drawer || !activeProduct) return;
+    const avail = activeProduct.sizes || [];
+    const isAr = currentLang === "ar";
+    const rowsHtml = SIZE_GUIDE_ROWS.map(function (r) {
+      const hasIt = avail.indexOf(r.sz) !== -1;
+      const isSel = selectedSize === r.sz;
+      const trCls = (hasIt ? "sg-pickable" : "") + (isSel ? " sg-selected" : "");
+      const statusBadge = hasIt
+        ? '<span style="color:#4ade80; font-weight:900;">✓</span>'
+        : '<span style="color:var(--steel-600);">—</span>';
+      return (
+        '<tr class="' + trCls.trim() + '"' + (hasIt ? ' data-sg-pick="' + r.sz + '"' : "") + '>' +
+        '  <td><strong style="color:#fff;">' + r.sz + "</strong></td>" +
+        '  <td dir="ltr">' + r.h + "</td>" +
+        '  <td dir="ltr">' + r.w + "</td>" +
+        "  <td>" + statusBadge + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+
+    drawer.innerHTML =
+      '<div style="font-weight:800; color:#fff; margin-bottom:6px; font-size:0.77rem;">' +
+      (isAr
+        ? "✨ فصالة Oversize مريحة — خذ مقاسك المعتاد (إضغط على المقاس لاختياره) :"
+        : "✨ Coupe Oversize confortable — prenez votre taille habituelle :") +
+      "</div>" +
+      '<table class="size-guide-table">' +
+      "  <thead><tr>" +
+      "    <th>" + (isAr ? "المقاس" : "Taille") + "</th>" +
+      "    <th>" + (isAr ? "الطول" : "Stature") + "</th>" +
+      "    <th>" + (isAr ? "الوزن" : "Poids") + "</th>" +
+      "    <th>" + (isAr ? "متوفر" : "Stock") + "</th>" +
+      "  </tr></thead>" +
+      "  <tbody>" + rowsHtml + "</tbody>" +
+      "</table>";
+  }
+
+  (function bindSizeGuideEvents() {
+    const sgBtn = document.getElementById("toggle-size-guide-btn");
+    const sgDrawer = document.getElementById("size-guide-drawer");
+    if (sgBtn && sgDrawer) {
+      sgBtn.addEventListener("click", function () {
+        const willOpen = sgDrawer.style.display === "none";
+        sgDrawer.style.display = willOpen ? "block" : "none";
+        sgBtn.classList.toggle("open", willOpen);
+        if (willOpen) renderSizeGuideTable();
+      });
+      sgDrawer.addEventListener("click", function (ev) {
+        const row = ev.target.closest("[data-sg-pick]");
+        if (!row) return;
+        selectedSize = row.getAttribute("data-sg-pick");
+        renderModalOptions();
+      });
+    }
+  })();
 
   function getExistingCombinedStats() {
     const ao = Store.getActiveOrder ? Store.getActiveOrder() : null;
@@ -652,9 +732,53 @@
       (calc.isFreeShipping ? sub : soloCalc.total) + " " + currency;
   }
 
+  function normalizeTenDigitPhone(raw) {
+    let s = String(raw || "").replace(/[٠-٩]/g, function (d) {
+      return String(d.charCodeAt(0) - 1632);
+    });
+    let digits = s.replace(/\D/g, "");
+    if (digits.indexOf("00212") === 0 && digits.length >= 14) {
+      digits = "0" + digits.slice(5);
+    } else if (digits.indexOf("212") === 0 && digits.length >= 12 && /^[567]/.test(digits.slice(3))) {
+      digits = "0" + digits.slice(3);
+    }
+    return digits.slice(0, 10);
+  }
+
+  function bindStrictTenDigitPhone(inputEl) {
+    if (!inputEl || inputEl._vinko10Bound) return;
+    inputEl._vinko10Bound = true;
+    inputEl.setAttribute("maxlength", "10");
+    inputEl.setAttribute("inputmode", "numeric");
+    inputEl.setAttribute("pattern", "[0-9]{10}");
+
+    inputEl.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const navKeys = ["Backspace", "Delete", "Tab", "Escape", "Enter", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+      if (navKeys.indexOf(e.key) !== -1) return;
+      const isDigit = /^[0-9٠-٩]$/.test(e.key);
+      if (!isDigit) {
+        e.preventDefault();
+        return;
+      }
+      const selLen = Math.abs((inputEl.selectionEnd || 0) - (inputEl.selectionStart || 0));
+      const curDigits = normalizeTenDigitPhone(inputEl.value);
+      if (curDigits.length >= 10 && selLen === 0) {
+        e.preventDefault();
+      }
+    });
+
+    inputEl.addEventListener("input", function () {
+      const cleaned = normalizeTenDigitPhone(inputEl.value);
+      if (inputEl.value !== cleaned) {
+        inputEl.value = cleaned;
+      }
+    });
+  }
+
   function validatePhone(phone) {
-    const digits = String(phone || "").replace(/\D/g, "");
-    return digits.length >= 9 && digits.length <= 14;
+    const digits = normalizeTenDigitPhone(phone);
+    return digits.length === 10;
   }
 
   function buildProductShareUrl(prodId) {
@@ -950,6 +1074,8 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     Store.initMetaPixel();
+    bindStrictTenDigitPhone(document.getElementById("cod-phone"));
+    bindStrictTenDigitPhone(document.getElementById("cart-cod-phone"));
     applyLanguage();
     if (Store.syncFromCloud) {
       Store.syncFromCloud().then(function (changed) {

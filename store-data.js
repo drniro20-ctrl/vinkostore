@@ -8,7 +8,7 @@
     whatsappNumber: "212781579823",
     instagramHandle: "@vinkostore_",
     instagramUrl: "https://www.instagram.com/vinkostore_/",
-    tiktokUrl: "https://tiktok.com/@vinkostore",
+    tiktokUrl: "https://www.tiktok.com/@vinkostore_",
     currency: "DH",
     shippingFee: 20,
     freeShippingMin: 450,
@@ -19,6 +19,46 @@
   };
 
   const DEFAULT_PRODUCTS = [
+    {
+      id: "vinko-veste-cuir-noir",
+      cat: "jackets",
+      title_ar: "جاكيط جلد أوفرسايز VINKO Full-Zip — أسود (Noir)",
+      title_fr: "Veste Cuir Grainé Oversize Full-Zip — Noir",
+      desc_ar: "جاكيط جلد محبّب فاخر بفصالة Oversize عصرية، كول كلاسيكي، سنسلة معدنية متينة، جياب جانبية، وليستيك مجموع فالأكمام والحاشية.",
+      desc_fr: "Veste en similicuir grainé épais coupe oversize structurée, col chemise, zip métallique gunmetal, poches passepoilées et poignets/taille élastiqués.",
+      price: 400,
+      oldPrice: 550,
+      badge: "NEW DROP",
+      inStock: true,
+      sizes: ["S", "M", "L", "XL", "XXL"],
+      colors: ["Noir"],
+      image: "jacket-cuir-noir-front.jpg?v=1",
+      images: [
+        "jacket-cuir-noir-front.jpg?v=1",
+        "jacket-cuir-noir-back.jpg?v=1",
+        "jacket-cuir-noir-details.jpg?v=1"
+      ]
+    },
+    {
+      id: "vinko-veste-cuir-marron",
+      cat: "jackets",
+      title_ar: "جاكيط جلد أوفرسايز VINKO Full-Zip — شوكولا (Marron Chocolat)",
+      title_fr: "Veste Cuir Grainé Oversize Full-Zip — Marron Chocolat",
+      desc_ar: "جاكيط جلد محبّب فاخر بلون بني شوكولا داكن، فصالة Oversize عصرية، سنسلة معدنية متينة، جياب جانبية، وليستيك مجموع فالأكمام والحاشية.",
+      desc_fr: "Veste en similicuir grainé épais coloris marron chocolat profond, coupe oversize, zip métallique gunmetal, poches passepoilées et finitions élastiquées.",
+      price: 400,
+      oldPrice: 550,
+      badge: "NEW DROP",
+      inStock: true,
+      sizes: ["S", "M", "L", "XL", "XXL"],
+      colors: ["Marron Chocolat"],
+      image: "jacket-cuir-marron-front.jpg?v=1",
+      images: [
+        "jacket-cuir-marron-front.jpg?v=1",
+        "jacket-cuir-marron-back.jpg?v=1",
+        "jacket-cuir-marron-details.jpg?v=1"
+      ]
+    },
     {
       id: "vinko-ensemble-zip-noir",
       cat: "ensembles",
@@ -187,6 +227,7 @@
       igBannerBtn: "صفحتنا على Instagram",
       igGatewayBtn: "معاينة صفحة إعلانات Instagram",
       modalSizeLabel: "اختر المقاس (Taille) :",
+      sizeGuideBtn: "📏 جدول المقاسات",
       modalColorLabel: "اللون (Couleur) :",
       modalQtyLabel: "الكمية (2 قطع = توصيل مجاني) :",
       codFormHeader: "عمّر غير معلوماتك هنا باش نرسلو ليك الطلب :",
@@ -257,6 +298,7 @@
       igBannerBtn: "Voir notre Instagram",
       igGatewayBtn: "Tester le Portail Pub Instagram",
       modalSizeLabel: "Choisir la Taille :",
+      sizeGuideBtn: "📏 Guide des tailles",
       modalColorLabel: "Couleur :",
       modalQtyLabel: "Quantité (2 pièces = Livraison OFFERTE) :",
       codFormHeader: "Entrez uniquement vos coordonnées de livraison :",
