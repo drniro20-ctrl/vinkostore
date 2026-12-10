@@ -92,17 +92,7 @@ button, input, select, textarea {
 }
 
 /* Top Steel Announcement Marquee */
-.marquee-bar {
-  background: #ffffff;
-  color: #070709;
-  padding: 7px 0;
-  overflow: hidden;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--border-steel);
-  position: relative;
-  z-index: 60;
-}
-
+.marquee-bar { display: none !important; }
 .marquee-track {
   display: inline-flex;
   gap: 44px;
