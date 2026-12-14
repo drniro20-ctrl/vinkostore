@@ -62,12 +62,12 @@
       banner.innerHTML =
         '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
         "  <div>" +
-        '    <div style="font-size:0.78rem; font-weight:900; color:#4ade80; margin-bottom:3px;">' +
+        '    <div style="font-size:0.78rem; font-weight:900; color:var(--success-ink); margin-bottom:3px;">' +
         (currentLang === "ar"
           ? "✓ معلومات التوصيل ديالك مسجلة (بلا ما تعاود تكتبها) :"
           : "✓ Vos coordonnées de livraison sont enregistrées :") +
         "</div>" +
-        '    <div style="font-size:0.84rem; font-weight:800; color:#fff;">👤 ' +
+        '    <div style="font-size:0.84rem; font-weight:800; color:var(--blade-white);">👤 ' +
         escapeHtml(savedCust.name) +
         " • 📞 " +
         escapeHtml(savedCust.phone) +
@@ -78,7 +78,7 @@
         escapeHtml(savedCust.address) +
         "</div>" +
         "  </div>" +
-        '  <button type="button" id="edit-saved-cust-btn" style="background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.25); border-radius:6px; padding:4px 9px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">' +
+        '  <button type="button" id="edit-saved-cust-btn" style="background:var(--bg-elevated); color:var(--blade-white); border:1px solid var(--border-steel); border-radius:6px; padding:4px 9px; font-size:0.74rem; font-weight:800; cursor:pointer; white-space:nowrap;">' +
         (currentLang === "ar" ? "✏️ تعديل" : "✏️ Modifier") +
         "</button>" +
         "</div>";
@@ -172,8 +172,32 @@
     populateCities("cod-city");
     populateCities("cart-cod-city");
     applyBrandingAndLinks();
+    syncThemeToggleLabel();
     renderProducts();
     updateCartBadge();
+  }
+
+  function getActiveTheme() {
+    const attr = document.documentElement.getAttribute("data-theme");
+    return attr === "dark" ? "dark" : "light";
+  }
+
+  function syncThemeToggleLabel() {
+    const lbl = document.getElementById("theme-toggle-lbl");
+    const btn = document.getElementById("theme-toggle-btn");
+    const isDark = getActiveTheme() === "dark";
+    if (lbl) {
+      lbl.textContent = isDark
+        ? (currentLang === "ar" ? "نهار" : "Jour")
+        : (currentLang === "ar" ? "ليل" : "Nuit");
+    }
+    if (btn) {
+      const tip = isDark
+        ? (currentLang === "ar" ? "التحويل للوضع النهاري (أبيض)" : "Passer en mode Jour (Blanc)")
+        : (currentLang === "ar" ? "التحويل للوضع الليلي (أسود)" : "Passer en mode Nuit (Noir)");
+      btn.setAttribute("title", tip);
+      btn.setAttribute("aria-label", tip);
+    }
   }
 
   function getProdTitle(p) {
@@ -516,8 +540,7 @@
         inlineZoom = { scale: 1, tx: 0, ty: 0 };
         applyInlineZoom();
         thumbsEl.querySelectorAll("[data-modal-img]").forEach(function (b) {
-          b.style.borderColor = b === btn ? "#ffffff" : "rgba(255,255,255,0.18)";
-          b.style.opacity = b === btn ? "1" : "0.65";
+          b.classList.toggle("active", b === btn);
         });
       });
     }
@@ -532,16 +555,13 @@
             : i === 2
             ? (currentLang === "ar" ? "التفاصيل 🔍" : "Détails 🔍")
             : "#" + (i + 1);
-          const bdr = i === 0 ? "#ffffff" : "rgba(255,255,255,0.18)";
-          const op = i === 0 ? "1" : "0.65";
+          const cls = i === 0 ? "modal-thumb-btn active" : "modal-thumb-btn";
           return (
-            '<button type="button" data-modal-img="' +
+            '<button type="button" class="' +
+            cls +
+            '" data-modal-img="' +
             escapeHtml(u) +
-            '" style="display:inline-flex; align-items:center; gap:6px; background:#0d0d11; color:#fff; border:2px solid ' +
-            bdr +
-            "; opacity:" +
-            op +
-            '; border-radius:8px; padding:4px 10px 4px 6px; cursor:pointer; font-size:0.76rem; font-weight:800;">' +
+            '">' +
             '<img src="' +
             escapeHtml(u) +
             '" alt="" style="width:32px; height:40px; object-fit:cover; border-radius:4px;">' +
@@ -650,11 +670,11 @@
       const isSel = selectedSize === r.sz;
       const trCls = (hasIt ? "sg-pickable" : "") + (isSel ? " sg-selected" : "");
       const statusBadge = hasIt
-        ? '<span style="color:#4ade80; font-weight:900;">✓</span>'
+        ? '<span style="color:var(--success-ink); font-weight:900;">✓</span>'
         : '<span style="color:var(--steel-600);">—</span>';
       return (
         '<tr class="' + trCls.trim() + '"' + (hasIt ? ' data-sg-pick="' + r.sz + '"' : "") + '>' +
-        '  <td><strong style="color:#fff;">' + r.sz + "</strong></td>" +
+        '  <td><strong style="color:var(--blade-white);">' + r.sz + "</strong></td>" +
         '  <td dir="ltr">' + r.h + "</td>" +
         '  <td dir="ltr">' + r.w + "</td>" +
         "  <td>" + statusBadge + "</td>" +
@@ -663,7 +683,7 @@
     }).join("");
 
     drawer.innerHTML =
-      '<div style="font-weight:800; color:#fff; margin-bottom:6px; font-size:0.77rem;">' +
+      '<div style="font-weight:800; color:var(--blade-white); margin-bottom:6px; font-size:0.77rem;">' +
       (isAr
         ? "✨ فصالة Oversize مريحة — خذ مقاسك المعتاد (إضغط على المقاس لاختياره) :"
         : "✨ Coupe Oversize confortable — prenez votre taille habituelle :") +
@@ -959,7 +979,7 @@
           '<div style="background:rgba(34,197,94,0.09); border:1px solid rgba(34,197,94,0.38); border-radius:10px; padding:13px; margin-bottom:12px;">' +
           '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
           "    <div>" +
-          '      <div style="font-size:0.8rem; font-weight:900; color:#4ade80; margin-bottom:4px;">' +
+          '      <div style="font-size:0.8rem; font-weight:900; color:var(--success-ink); margin-bottom:4px;">' +
           (isOrderMode
             ? (currentLang === "ar"
                 ? "✅ طلبك مسجل (#" + escapeHtml(ao.id) + ") — جميع المنتجات غادي يتشحنو لهاد العنوان :"
@@ -968,7 +988,7 @@
                 ? "📍 معلومات التوصيل المسجلة :"
                 : "📍 Coordonnées enregistrées :")) +
           "</div>" +
-          '      <div style="font-weight:800; font-size:0.88rem; color:#fff;">👤 ' +
+          '      <div style="font-weight:800; font-size:0.88rem; color:var(--blade-white);">👤 ' +
           escapeHtml(activeCust.name) +
           " • 📞 " +
           escapeHtml(activeCust.phone) +
@@ -979,7 +999,7 @@
           escapeHtml(activeCust.address) +
           "</div>" +
           "    </div>" +
-          '    <button type="button" id="edit-cart-cust-btn" style="background:rgba(255,255,255,0.1); color:#fff; border:1px solid rgba(255,255,255,0.25); border-radius:6px; padding:4px 9px; font-size:0.74rem; font-weight:800; cursor:pointer;">' +
+          '    <button type="button" id="edit-cart-cust-btn" style="background:var(--bg-elevated); color:var(--blade-white); border:1px solid var(--border-steel); border-radius:6px; padding:4px 9px; font-size:0.74rem; font-weight:800; cursor:pointer;">' +
           (currentLang === "ar" ? "✏️ تعديل" : "✏️ Modifier") +
           "</button>" +
           "  </div>" +
@@ -994,7 +1014,7 @@
           "</strong></div>" +
           '  <div class="summary-line"><span>' +
           escapeHtml(t("sumShipping")) +
-          '</span><strong style="color:#4ade80;">' +
+          '</span><strong style="color:var(--success-ink);">' +
           (calc.isFreeShipping ? escapeHtml(t("sumFree")) : calc.shipping + " " + escapeHtml(currency)) +
           "</strong></div>" +
           '  <div class="summary-line total"><span>' +
@@ -1102,6 +1122,18 @@
       setTimeout(function () {
         openProductModal(deepProd);
       }, 150);
+    }
+
+    const themeToggleBtn = document.getElementById("theme-toggle-btn");
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener("click", function () {
+        const next = getActiveTheme() === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try {
+          localStorage.setItem("vinkostore_theme_v1", next);
+        } catch (err) {}
+        syncThemeToggleLabel();
+      });
     }
 
     document.getElementById("lang-toggle-btn").addEventListener("click", function () {

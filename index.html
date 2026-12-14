@@ -8,7 +8,18 @@
   <meta name="description" content="VINKO STORE — ملابس ستريت وير حصرية في المغرب. اختر مقاسك وأدخل معلوماتك فقط، التوصيل لجميع المدن والدفع عند الاستلام أو عبر WhatsApp.">
   <meta property="og:title" content="VINKO STORE — Luxury Streetwear Maroc">
   <meta property="og:description" content="كاليطي عالية، ستايل VINKO الأسود والأبيض، الخلاص عند الاستلام أو عبر WhatsApp !">
-  <link rel="stylesheet" href="style.css?v=5">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("vinkostore_theme_v1");
+        var theme = saved === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -45,6 +56,24 @@
           <span class="cart-badge" id="cart-count">0</span>
         </button>
 
+        <button type="button" class="theme-toggle" id="theme-toggle-btn" aria-label="الوضع الليلي / النهاري" title="الوضع الليلي / النهاري">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5"/>
+            <line x1="12" y1="2" x2="12" y2="4.2"/>
+            <line x1="12" y1="19.8" x2="12" y2="22"/>
+            <line x1="4.93" y1="4.93" x2="6.5" y2="6.5"/>
+            <line x1="17.5" y1="17.5" x2="19.07" y2="19.07"/>
+            <line x1="2" y1="12" x2="4.2" y2="12"/>
+            <line x1="19.8" y1="12" x2="22" y2="12"/>
+            <line x1="4.93" y1="19.07" x2="6.5" y2="17.5"/>
+            <line x1="17.5" y1="6.5" x2="19.07" y2="4.93"/>
+          </svg>
+          <span class="hide-xs" id="theme-toggle-lbl">ليل</span>
+        </button>
+
         <button type="button" class="lang-toggle" id="lang-toggle-btn">FR</button>
       </div>
     </div>
@@ -54,7 +83,7 @@
   <div class="container" id="ad-visitor-banner" style="display:none; margin-top:14px;">
     <div style="background:var(--bg-surface); border:1px solid var(--border-bright); border-radius:8px; padding:11px 16px; font-size:0.88rem; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:10px;">
       <span data-i18n="adWelcomeBanner">مرحباً بك من Instagram ! يمكنك الطلب مباشرة بملء معلوماتك أو التواصل معنا عبر WhatsApp.</span>
-      <button type="button" onclick="this.parentElement.parentElement.style.display='none'" style="background:none;border:none;color:#fff;cursor:pointer;font-size:1rem;">✕</button>
+      <button type="button" onclick="this.parentElement.parentElement.style.display='none'" style="background:none;border:none;color:var(--blade-white);cursor:pointer;font-size:1rem;">✕</button>
     </div>
   </div>
 
@@ -178,13 +207,13 @@
       <div style="display:flex; align-items:center; gap:14px;">
         <img src="v-emblem.png" alt="VINKO" style="height:36px; width:auto;">
         <div>
-          <div class="display-font" style="color:#fff; font-size:1rem; letter-spacing:0.12em;">VINKO STORE</div>
+          <div class="display-font" style="color:var(--blade-white); font-size:1rem; letter-spacing:0.12em;">VINKO STORE</div>
           <div data-i18n="footerRights">جميع الحقوق محفوظة © VINKO STORE — المغرب</div>
         </div>
       </div>
       <div class="footer-links">
         <a href="#catalog-section">Collection</a>
-        <a href="https://www.instagram.com/vinkostore_/" id="footer-ig-link" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:7px;">
+        <a href="https://www.instagram.com/vinkostore_/" id="footer-ig-link" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px;">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0; display:block;">
             <defs>
               <radialGradient id="ig-grad-ftr" cx="30%" cy="107%" r="150%">
@@ -241,7 +270,11 @@
 
         <div class="cod-form-side">
           <div>
-            <span class="selector-label" data-i18n="modalSizeLabel">اختر المقاس (Taille) :</span>
+            <div class="size-label-row">
+              <span class="selector-label" style="margin-bottom:0;" data-i18n="modalSizeLabel">اختر المقاس (Taille) :</span>
+              <button type="button" class="size-guide-btn" id="toggle-size-guide-btn" data-i18n="sizeGuideBtn">📏 جدول المقاسات</button>
+            </div>
+            <div class="size-guide-drawer" id="size-guide-drawer" style="display:none;"></div>
             <div class="option-pills" id="modal-sizes-wrap"></div>
           </div>
 
@@ -274,7 +307,7 @@
 
               <div class="form-field">
                 <label for="cod-phone" data-i18n="lblPhone">رقم الهاتف *</label>
-                <input type="tel" id="cod-phone" class="form-input" dir="ltr" required data-i18n-placeholder="phPhone" placeholder="06XXXXXXXX / 07XXXXXXXX">
+                <input type="tel" id="cod-phone" class="form-input" dir="ltr" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required data-i18n-placeholder="phPhone" placeholder="06XXXXXXXX / 07XXXXXXXX">
               </div>
 
               <div class="form-field">
@@ -295,7 +328,7 @@
               </div>
               <div class="summary-line">
                 <span data-i18n="sumShipping">التوصيل :</span>
-                <strong id="sum-shipping" style="color:#fff;">20 DH</strong>
+                <strong id="sum-shipping" style="color:var(--blade-white);">20 DH</strong>
               </div>
               <div class="summary-line total">
                 <span data-i18n="sumTotal">المجموع عند الاستلام :</span>
@@ -362,7 +395,7 @@
         </div>
         <div class="form-field">
           <label data-i18n="lblPhone">رقم الهاتف *</label>
-          <input type="tel" id="cart-cod-phone" class="form-input" dir="ltr" required data-i18n-placeholder="phPhone">
+          <input type="tel" id="cart-cod-phone" class="form-input" dir="ltr" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required data-i18n-placeholder="phPhone">
         </div>
         <div class="form-field">
           <label data-i18n="lblCity">المدينة *</label>
@@ -380,7 +413,7 @@
           </div>
           <div class="summary-line">
             <span data-i18n="sumShipping">التوصيل :</span>
-            <strong id="cart-sum-shipping" style="color:#fff;">0 DH</strong>
+            <strong id="cart-sum-shipping" style="color:var(--blade-white);">0 DH</strong>
           </div>
           <div class="summary-line total">
             <span data-i18n="sumTotal">المجموع :</span>
@@ -430,15 +463,10 @@
   </div>
 
   <script src="custom-data.js"></script>
-  <script src="store-data.js?v=4"></script>
-<script src="app.js?v=4"></script>
-
-<script src="vinko-size-guide.js"></script>
-
-  <script src="vinko-hero-360.js?v=4"></script>
-    <script src="vinko-jacket-marron-360.js?v=1" defer></script>
-
-
-
+  <script src="store-data.js?v=6"></script>
+  <script src="app.js?v=6"></script>
+  <script src="vinko-size-guide.js?v=6"></script>
+  <script src="vinko-hero-360.js?v=6"></script>
+  <script src="vinko-jacket-marron-360.js?v=1" defer></script>
 </body>
-  </html>
+</html>
